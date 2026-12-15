@@ -11,8 +11,8 @@ Open `index.html` in any modern browser. Everything (data, theme, view) is store
 
 ## Files
 
-- `index.html` — **v4**, the current app.
-- `quantum-task-orchestrator-v3.html` — the original v3, kept for reference.
+- `index.html` — the current app. The original v3 remains available in git history
+  (commit `2f97c23`, `quantum-task-orchestrator-v3.html`).
 
 ## v4 highlights
 
