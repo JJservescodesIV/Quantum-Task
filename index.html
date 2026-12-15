@@ -1,3 +1,3282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Task Orchestrator v4</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f5fc;
+    --surface: rgba(255, 255, 255, 0.78);
+    --surface-solid: #ffffff;
+    --surface-2: #f6f7fd;
+    --surface-3: #eef0fb;
+    --text: #151a33;
+    --text-soft: #4b5170;
+    --muted: #7c81a1;
+    --border: rgba(21, 26, 51, 0.09);
+    --border-strong: rgba(99, 102, 241, 0.32);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow: 0 8px 28px rgba(15, 23, 42, 0.10);
+    --shadow-lg: 0 24px 64px rgba(15, 23, 42, 0.18);
+    --accent: #6366f1;
+    --accent-2: #8b5cf6;
+    --accent-3: #06b6d4;
+    --accent-grad: linear-gradient(135deg, #6366f1, #8b5cf6 55%, #06b6d4);
+    --accent-soft: rgba(99, 102, 241, 0.12);
+    --on-accent: #ffffff;
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.12);
+    --success: #10b981;
+    --success-soft: rgba(16, 185, 129, 0.13);
+    --warning: #f59e0b;
+    --warning-soft: rgba(245, 158, 11, 0.14);
+    --radius-sm: 8px;
+    --radius: 14px;
+    --radius-lg: 22px;
+    --lane-do-first: #f43f5e;
+    --lane-delegate: #f59e0b;
+    --lane-schedule: #6366f1;
+    --lane-eliminate: #94a3b8;
+    --sidebar-w: 244px;
+    --topbar-h: 64px;
+    --glass-blur: blur(16px) saturate(1.4);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0d1c;
+    --surface: rgba(21, 26, 48, 0.72);
+    --surface-solid: #151a30;
+    --surface-2: #1a2038;
+    --surface-3: #202742;
+    --text: #eef0ff;
+    --text-soft: #c0c4e4;
+    --muted: #8b90b8;
+    --border: rgba(163, 170, 220, 0.14);
+    --border-strong: rgba(129, 140, 248, 0.4);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 10px rgba(0, 0, 0, 0.25);
+    --shadow: 0 10px 32px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.55);
+    --accent-soft: rgba(129, 140, 248, 0.16);
+    --success-soft: rgba(16, 185, 129, 0.16);
+    --warning-soft: rgba(245, 158, 11, 0.16);
+    --danger-soft: rgba(239, 68, 68, 0.16);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: "Inter", "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection { background: var(--accent-soft); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .aurora {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .aurora::before, .aurora::after {
+    content: "";
+    position: absolute;
+    width: 620px;
+    height: 620px;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.5;
+  }
+  .aurora::before {
+    top: -260px; left: -160px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.35), transparent 70%);
+    animation: drift 26s ease-in-out infinite alternate;
+  }
+  .aurora::after {
+    bottom: -300px; right: -180px;
+    background: radial-gradient(circle, rgba(6, 182, 212, 0.28), transparent 70%);
+    animation: drift 32s ease-in-out infinite alternate-reverse;
+  }
+  [data-theme="dark"] .aurora::before, [data-theme="dark"] .aurora::after { opacity: 0.4; }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(90px, 60px) scale(1.12); }
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr;
+    min-height: 100vh;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px 16px;
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-right: 1px solid var(--border);
+    z-index: 40;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px 20px;
+  }
+  .logo-mark {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--accent-grad);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4);
+  }
+  .logo-mark svg { width: 22px; height: 22px; }
+  .logo h1 { font-size: 1rem; margin: 0; letter-spacing: -0.01em; line-height: 1.2; }
+  .logo span { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; padding: 4px 0; }
+  .nav-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 14px 12px 6px;
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text-soft);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    text-align: left;
+  }
+  .nav-btn svg { width: 18px; height: 18px; flex: none; opacity: 0.8; }
+  .nav-btn:hover { background: var(--accent-soft); color: var(--text); }
+  .nav-btn.active {
+    background: var(--accent-grad);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+  }
+  .nav-btn.active svg { opacity: 1; }
+  .nav-btn .nav-count {
+    margin-left: auto;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--surface-3);
+    color: var(--muted);
+    border-radius: 99px;
+    padding: 1px 8px;
+  }
+  .nav-btn.active .nav-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+  .sidebar-footer { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .btn svg { width: 16px; height: 16px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent-grad);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.38);
+  }
+  .btn-primary:hover { box-shadow: 0 8px 24px rgba(99, 102, 241, 0.5); transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--text-soft); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--accent-soft); color: var(--text); border-color: var(--border-strong); }
+  .btn-soft { background: var(--surface-3); color: var(--text); }
+  .btn-soft:hover { background: var(--accent-soft); }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 9px; }
+  .btn-icon {
+    padding: 8px;
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+  }
+  .btn-icon svg { width: 17px; height: 17px; }
+
+  /* ---------- Topbar ---------- */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 26px;
+    min-height: var(--topbar-h);
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--border);
+  }
+  .menu-btn { display: none; }
+
+  .search {
+    position: relative;
+    flex: 1;
+    max-width: 340px;
+  }
+  .search input {
+    width: 100%;
+    padding: 9px 14px 9px 38px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .search input:focus {
+    outline: none;
+    border-color: var(--border-strong);
+    background: var(--surface-solid);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .search > svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .search kbd {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.68rem;
+    color: var(--muted);
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    pointer-events: none;
+  }
+
+  .quick-add { position: relative; flex: 2; min-width: 0; }
+  .quick-add input {
+    width: 100%;
+    padding: 9px 44px 9px 38px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .quick-add input:focus {
+    outline: none;
+    border-color: var(--border-strong);
+    background: var(--surface-solid);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .quick-add > svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+    pointer-events: none;
+  }
+  .quick-add-go {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 9px;
+    background: var(--accent-grad);
+    color: #fff;
+    cursor: pointer;
+  }
+  .quick-add-go svg { width: 14px; height: 14px; }
+  .quick-hint {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 25;
+    display: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .quick-hint.show { display: flex; }
+
+  .topbar-spacer { flex: 1; }
+  @media (min-width: 1100px) { .topbar-spacer { display: none; } }
+
+  kbd {
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  /* ---------- View root ---------- */
+  .view {
+    padding: 26px;
+    display: grid;
+    gap: 22px;
+    align-content: start;
+    animation: viewIn 0.3s ease;
+  }
+  @keyframes viewIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .view-head h2 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+  .view-head p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+  .view-head .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    background: var(--surface-3);
+    border-radius: 11px;
+  }
+  .segmented button {
+    border: 0;
+    background: transparent;
+    color: var(--text-soft);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .segmented button.active { background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-sm); }
+
+  select.control, input.control {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.84rem;
+  }
+  select.control:focus, input.control:focus { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  /* ---------- Cards & grid ---------- */
+  .card {
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 20px;
+  }
+  .card h3 { margin: 0 0 14px; font-size: 0.95rem; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+  .card h3 svg { width: 16px; height: 16px; color: var(--accent); }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    padding: 16px 18px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    display: grid;
+    gap: 2px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .kpi::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--accent-grad);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .kpi:hover::after { opacity: 1; }
+  .kpi .kpi-label { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .kpi .kpi-value { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+  .kpi .kpi-detail { font-size: 0.76rem; color: var(--muted); }
+  .kpi.tone-danger .kpi-value { color: var(--danger); }
+  .kpi.tone-success .kpi-value { color: var(--success); }
+  .kpi.tone-accent .kpi-value {
+    background: var(--accent-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .two-col { display: grid; grid-template-columns: 3fr 2fr; gap: 22px; align-items: start; }
+  @media (max-width: 1100px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ---------- Task cards ---------- */
+  .task-card {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 14px 11px;
+    display: grid;
+    gap: 9px;
+    cursor: pointer;
+    transition: transform 0.13s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    position: relative;
+  }
+  .task-card:hover { transform: translateY(-1px); box-shadow: var(--shadow); border-color: var(--border-strong); }
+  .task-card.dragging { opacity: 0.45; transform: scale(0.98); }
+  .task-card.completed { opacity: 0.62; }
+  .task-card.completed .task-title { text-decoration: line-through; text-decoration-color: var(--muted); }
+  .task-top { display: flex; align-items: flex-start; gap: 9px; }
+  .task-check {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    margin-top: 2px;
+    border-radius: 7px;
+    border: 1.6px solid var(--border-strong);
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: transparent;
+    padding: 0;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .task-check svg { width: 11px; height: 11px; }
+  .task-check:hover { border-color: var(--accent); color: var(--accent); }
+  .task-check.done { background: var(--accent-grad); border-color: transparent; color: #fff; }
+  .task-title { margin: 0; font-size: 0.92rem; font-weight: 600; letter-spacing: -0.01em; word-break: break-word; }
+  .task-desc {
+    margin: -3px 0 0 28px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 28px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 2.5px 9px;
+    border-radius: 99px;
+    background: var(--surface-3);
+    color: var(--text-soft);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .chip svg { width: 11px; height: 11px; }
+  .chip.due-over { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+  .chip.due-today { background: var(--warning-soft); color: var(--warning); border-color: transparent; }
+  .chip.tag { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .chip.bubble { border-color: transparent; }
+  .chip.recurrence { background: var(--success-soft); color: var(--success); border-color: transparent; }
+  .progress {
+    height: 4px;
+    border-radius: 99px;
+    background: var(--surface-3);
+    overflow: hidden;
+    margin-left: 28px;
+  }
+  .progress > span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent-grad);
+    transition: width 0.3s ease;
+  }
+
+  /* ---------- Board ---------- */
+  .board {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(272px, 1fr);
+    gap: 14px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    align-items: start;
+  }
+  .board-col {
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 190px);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .board-col.drop-target { border-color: var(--accent); background: var(--accent-soft); }
+  .col-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 14px 16px 10px;
+  }
+  .col-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .col-head h4 { margin: 0; font-size: 0.84rem; font-weight: 700; letter-spacing: 0.02em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col-count { font-size: 0.72rem; font-weight: 700; color: var(--muted); background: var(--surface-3); padding: 1px 8px; border-radius: 99px; }
+  .col-actions { display: flex; gap: 2px; }
+  .icon-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.13s ease, color 0.13s ease;
+  }
+  .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+  .icon-btn svg { width: 14px; height: 14px; }
+  .col-body {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 4px 12px 12px;
+    overflow-y: auto;
+    min-height: 60px;
+    flex: 1;
+  }
+  .col-add {
+    border: 1.5px dashed var(--border-strong);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 9px;
+    border-radius: 11px;
+    cursor: pointer;
+    margin: 0 12px 14px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .col-add:hover { background: var(--accent-soft); color: var(--accent); }
+
+  /* ---------- Matrix ---------- */
+  .matrix {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 860px) { .matrix { grid-template-columns: 1fr; grid-template-rows: none; } }
+  .quadrant {
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 220px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .quadrant.drop-target { border-color: var(--accent); background: var(--accent-soft); }
+  .q-head { display: flex; align-items: center; gap: 9px; }
+  .q-head h4 { margin: 0; font-size: 0.86rem; font-weight: 700; flex: 1; }
+  .q-head small { color: var(--muted); font-size: 0.72rem; }
+  .q-chips { display: flex; flex-wrap: wrap; gap: 7px; align-content: flex-start; }
+  .q-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 10px 5px 7px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: grab;
+    transition: box-shadow 0.13s ease, transform 0.13s ease, border-color 0.13s ease;
+  }
+  .q-chip:hover { box-shadow: var(--shadow-sm); border-color: var(--border-strong); transform: translateY(-1px); }
+  .q-chip .q-check {
+    width: 15px; height: 15px;
+    border-radius: 5px;
+    border: 1.4px solid var(--border-strong);
+    display: grid; place-items: center;
+    color: transparent; padding: 0; border: 1.4px solid var(--border-strong); background: transparent; cursor: pointer;
+  }
+  .q-chip .q-check svg { width: 9px; height: 9px; }
+  .q-chip .q-check.done { background: var(--accent-grad); border-color: transparent; color: #fff; }
+  .q-chip.completed span { text-decoration: line-through; color: var(--muted); }
+  .q-chip small { color: var(--muted); font-weight: 500; }
+
+  /* ---------- Timeline ---------- */
+  .tl-group { display: grid; gap: 9px; }
+  .tl-group > h4 {
+    margin: 8px 0 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tl-group > h4 .tl-count { background: var(--surface-3); border-radius: 99px; padding: 1px 8px; font-size: 0.7rem; }
+  .tl-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: transform 0.13s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .tl-item:hover { transform: translateX(3px); box-shadow: var(--shadow-sm); border-color: var(--border-strong); }
+  .tl-item.completed { opacity: 0.6; }
+  .tl-item.completed .task-title { text-decoration: line-through; }
+  .tl-when {
+    flex: none;
+    width: 76px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-soft);
+    line-height: 1.25;
+  }
+  .tl-when b { display: block; font-size: 1.05rem; letter-spacing: -0.02em; }
+  .tl-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .tl-main .chip-row { margin-left: 0; }
+
+  /* ---------- Tasks list ---------- */
+  .task-list { display: grid; gap: 10px; }
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: var(--surface);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: transform 0.13s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .list-row:hover { box-shadow: var(--shadow-sm); border-color: var(--border-strong); }
+  .list-row.completed { opacity: 0.6; }
+  .list-row.completed .task-title { text-decoration: line-through; }
+  .list-main { flex: 1; min-width: 0; display: grid; gap: 5px; }
+  .list-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .list-actions { display: flex; gap: 2px; opacity: 0; transition: opacity 0.15s ease; }
+  .list-row:hover .list-actions, .list-row:focus-within .list-actions { opacity: 1; }
+  @media (hover: none) { .list-actions { opacity: 1; } }
+
+  /* ---------- Filters bar ---------- */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bubble-chip {
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    color: var(--text-soft);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 13px;
+    border-radius: 99px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .bubble-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .bubble-chip:hover { border-color: var(--border-strong); }
+  .bubble-chip.active { background: var(--accent-grad); color: #fff; border-color: transparent; }
+  .bubble-chip.active .dot { background: #fff; }
+
+  /* ---------- Analytics ---------- */
+  .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .bars { display: grid; gap: 11px; }
+  .bar-row { display: grid; grid-template-columns: 118px 1fr 34px; align-items: center; gap: 10px; font-size: 0.8rem; }
+  .bar-row label { color: var(--text-soft); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { height: 9px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--accent-grad); transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .bar-row small { color: var(--muted); text-align: right; font-weight: 600; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 110px; padding-top: 6px; }
+  .spark .spark-col { flex: 1; display: grid; gap: 5px; justify-items: center; align-content: end; height: 100%; }
+  .spark .spark-bar {
+    width: 100%;
+    max-width: 26px;
+    border-radius: 6px 6px 3px 3px;
+    background: var(--accent-grad);
+    min-height: 3px;
+    opacity: 0.9;
+    transition: transform 0.15s ease;
+  }
+  .spark .spark-bar:hover { transform: scaleY(1.03); }
+  .spark .spark-bar.empty { background: var(--surface-3); }
+  .spark small { font-size: 0.62rem; color: var(--muted); }
+  .stat-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .stat-list li { display: flex; justify-content: space-between; gap: 12px; font-size: 0.86rem; color: var(--text-soft); border-bottom: 1px dashed var(--border); padding-bottom: 9px; }
+  .stat-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .stat-list li b { color: var(--text); }
+
+  /* ---------- Archive ---------- */
+  .archive-row {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+  }
+  .archive-row .task-title { font-size: 0.9rem; }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+    padding: 42px 20px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .empty svg { width: 44px; height: 44px; opacity: 0.45; }
+  .empty b { color: var(--text); font-size: 0.98rem; }
+
+  /* ---------- Drawer ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 26, 0.45);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(460px, 94vw);
+    z-index: 70;
+    background: var(--surface-solid);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(105%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.open { transform: none; }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .drawer-head .drawer-kind {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .drawer-head .icon-btn { margin-left: auto; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px 26px; display: grid; gap: 16px; align-content: start; }
+  .drawer-foot {
+    display: flex;
+    gap: 8px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .drawer input, .drawer textarea, .drawer select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .drawer input:focus, .drawer textarea:focus, .drawer select:focus {
+    outline: none;
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .drawer textarea { resize: vertical; min-height: 74px; }
+  .drawer-title-input {
+    font-size: 1.08rem !important;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    padding: 6px 10px !important;
+    margin: 0 -10px;
+  }
+  .drawer-title-input:hover { background: var(--surface-2) !important; border-color: var(--border) !important; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .field { display: grid; gap: 5px; }
+  .field > label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .field.full { grid-column: 1 / -1; }
+  .subtask-row { display: flex; align-items: center; gap: 9px; }
+  .subtask-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    accent-color: var(--accent);
+    padding: 0;
+  }
+  .subtask-row input[type="text"] { padding: 7px 10px; font-size: 0.85rem; }
+  .subtask-row input[type="text"]:disabled { text-decoration: line-through; color: var(--muted); }
+  .subtask-row .icon-btn { flex: none; }
+  .drawer-meta { font-size: 0.74rem; color: var(--muted); display: grid; gap: 3px; }
+  .status-seg { display: flex; gap: 4px; background: var(--surface-3); padding: 3px; border-radius: 11px; }
+  .status-seg button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--text-soft);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .status-seg button.active { background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-sm); }
+
+  /* ---------- Modal ---------- */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(10, 12, 26, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .modal.show { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    width: min(430px, 100%);
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 22px;
+    display: grid;
+    gap: 15px;
+    transform: translateY(14px) scale(0.98);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal.show .modal-card { transform: none; }
+  .modal-card h3 { margin: 0; font-size: 1.05rem; }
+  .modal-card input, .modal-card select, .modal-card textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+  }
+  .modal-card input:focus, .modal-card select:focus { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+  .color-row { display: flex; gap: 8px; align-items: center; }
+  .color-row input[type="color"] {
+    width: 42px;
+    height: 38px;
+    padding: 3px;
+    cursor: pointer;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .swatch-row { display: flex; gap: 7px; flex-wrap: wrap; }
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.active { border-color: var(--text); }
+
+  /* ---------- Command palette ---------- */
+  .palette {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    justify-content: center;
+    padding: 12vh 20px 20px;
+    background: rgba(10, 12, 26, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  .palette.show { opacity: 1; pointer-events: auto; }
+  .palette-card {
+    width: min(580px, 100%);
+    height: fit-content;
+    max-height: 64vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    transform: translateY(-10px) scale(0.985);
+    transition: transform 0.18s ease;
+  }
+  .palette.show .palette-card { transform: none; }
+  .palette-input-row { display: flex; align-items: center; gap: 10px; padding: 15px 18px; border-bottom: 1px solid var(--border); }
+  .palette-input-row svg { width: 17px; height: 17px; color: var(--muted); flex: none; }
+  .palette-input-row input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.98rem;
+  }
+  .palette-input-row input:focus { outline: none; }
+  .palette-input-row kbd { color: var(--muted); background: var(--surface-3); border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px; font-size: 0.68rem; }
+  .palette-list { overflow-y: auto; padding: 8px; }
+  .palette-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 11px;
+    cursor: pointer;
+  }
+  .palette-item svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .palette-item .pi-kind { margin-left: auto; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .palette-item:hover, .palette-item.selected { background: var(--accent-soft); }
+  .palette-item.selected svg { color: var(--accent); }
+  .palette-section { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); padding: 10px 12px 4px; }
+  .palette-empty { padding: 26px; text-align: center; color: var(--muted); font-size: 0.86rem; }
+
+  /* ---------- Toasts ---------- */
+  .toasts {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: grid;
+    gap: 9px;
+    justify-items: center;
+    pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    box-shadow: var(--shadow);
+    padding: 11px 16px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toast.leaving { animation: toastOut 0.2s ease forwards; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(10px) scale(0.97); } }
+  .toast .t-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .toast.success .t-dot { background: var(--success); }
+  .toast.error .t-dot { background: var(--danger); }
+  .toast.info .t-dot { background: var(--accent); }
+  .toast button {
+    border: 0;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .toast button:hover { background: var(--accent); color: #fff; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 74px 1fr; }
+    .sidebar { padding: 20px 10px 14px; align-items: center; }
+    .logo { padding-bottom: 16px; }
+    .logo > div:last-child, .nav-btn span.nav-text, .nav-label { display: none; }
+    .nav-btn { justify-content: center; padding: 11px; }
+    .nav-btn .nav-count { position: absolute; transform: translate(14px, -12px); padding: 0 5px; font-size: 0.62rem; }
+    .nav-btn { position: relative; }
+    .sidebar-footer { justify-items: center; }
+    .sidebar-footer .btn { width: 40px; padding: 9px 0; }
+    .sidebar-footer .btn span.btn-text { display: none; }
+    .view { padding: 18px; }
+  }
+  @media (max-width: 660px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed;
+      bottom: 0;
+      top: auto;
+      left: 0;
+      right: 0;
+      height: auto;
+      flex-direction: row;
+      align-items: center;
+      padding: 8px 10px;
+      border-right: 0;
+      border-top: 1px solid var(--border);
+      z-index: 50;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .logo, .nav-label, .sidebar-footer { display: none; }
+    .nav { flex-direction: row; overflow-x: auto; gap: 4px; padding: 0; }
+    .nav-btn { flex: none; padding: 9px 11px; }
+    .nav-btn .nav-count { position: static; transform: none; }
+    .main { padding-bottom: 76px; }
+
+    .topbar { flex-wrap: nowrap; padding: 8px 10px; gap: 8px; min-height: 0; }
+    .menu-btn { display: none; }
+    .search { display: none; }
+    .topbar-spacer { display: none; }
+    .quick-add { flex: 1; min-width: 0; }
+    #paletteBtn, #newTaskBtn { padding: 8px; flex: none; }
+    #paletteBtn .btn-text, #newTaskBtn .btn-text { display: none; }
+
+    .view { padding: 12px; gap: 12px; }
+    .view-head { align-items: center; gap: 10px; }
+    .view-head h2 { font-size: 1.08rem; }
+    .view-head p { display: none; }
+    .view-head .actions { gap: 6px; }
+
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi { padding: 10px 12px; }
+    .kpi .kpi-value { font-size: 1.28rem; }
+    .kpi .kpi-detail { display: none; }
+
+    .card { padding: 13px; border-radius: 16px; }
+    .card h3 { margin-bottom: 10px; }
+    .two-col { gap: 12px; }
+    .task-list { gap: 8px; }
+    .list-row, .archive-row, .tl-item { padding: 10px 12px; }
+    .empty { padding: 24px 14px; }
+    .chart-grid { gap: 12px; }
+    .matrix { gap: 10px; }
+    .quadrant { min-height: 130px; padding: 12px; }
+
+    .filter-bar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-bar > * { flex: none; }
+
+    .board { grid-auto-columns: min(86%, 330px); gap: 10px; }
+    .board-col { max-height: calc(100vh - 220px); max-height: calc(100dvh - 220px); }
+    .col-head { padding: 12px 12px 8px; }
+    .col-body { padding: 2px 10px 10px; gap: 8px; }
+    .col-add { margin: 0 10px 10px; }
+
+    .field-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="aurora" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v9"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3 2.5.5 5 2.5 5 6a4.5 4.5 0 0 1-9 0c0-1 .5-2 1.5-3z"/><path d="M12 2c1 3 3 4.5 3 7"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-mark"><svg><use href="#i-bolt"/></svg></div>
+      <div>
+        <h1>Quantum</h1>
+        <span>Task Orchestrator</span>
+      </div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Views">
+      <div class="nav-label">Workspace</div>
+      <button class="nav-btn active" data-view="dashboard" type="button"><svg><use href="#i-gauge"/></svg><span class="nav-text">Dashboard</span></button>
+      <button class="nav-btn" data-view="board" type="button"><svg><use href="#i-board"/></svg><span class="nav-text">Board</span></button>
+      <button class="nav-btn" data-view="planner" type="button"><svg><use href="#i-grid"/></svg><span class="nav-text">Planner</span></button>
+      <button class="nav-btn" data-view="tasks" type="button"><svg><use href="#i-inbox"/></svg><span class="nav-text">Tasks</span><span class="nav-count" data-count="tasks">0</span></button>
+      <div class="nav-label">Insights</div>
+      <button class="nav-btn" data-view="analytics" type="button"><svg><use href="#i-chart"/></svg><span class="nav-text">Analytics</span></button>
+      <button class="nav-btn" data-view="archive" type="button"><svg><use href="#i-archive"/></svg><span class="nav-text">Archive</span><span class="nav-count" data-count="archive">0</span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" id="importBtn" type="button"><svg><use href="#i-upload"/></svg><span class="btn-text">Import</span></button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <button class="btn btn-ghost btn-sm" id="exportBtn" type="button"><svg><use href="#i-download"/></svg><span class="btn-text">Export</span></button>
+      <button class="btn btn-ghost btn-sm" id="themeBtn" type="button"><svg id="themeIcon"><use href="#i-moon"/></svg><span class="btn-text">Theme</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon menu-btn" id="menuBtn" type="button" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+      <div class="search">
+        <svg><use href="#i-search"/></svg>
+        <input type="search" id="searchInput" placeholder="Search tasks, tags…" aria-label="Search tasks">
+        <kbd>/</kbd>
+      </div>
+      <div class="quick-add">
+        <svg><use href="#i-sparkle"/></svg>
+        <input type="text" id="quickAdd" placeholder="Quick add: “Pay rent friday ~30m #home !high”" aria-label="Quick add task" autocomplete="off">
+        <button class="quick-add-go" id="quickAddGo" type="button" aria-label="Add task"><svg><use href="#i-arrow"/></svg></button>
+        <div class="quick-hint" id="quickHint"></div>
+      </div>
+      <div class="topbar-spacer"></div>
+      <button class="btn btn-ghost btn-sm" id="paletteBtn" type="button" title="Command palette"><svg><use href="#i-command"/></svg><span class="btn-text">⌘K</span></button>
+      <button class="btn btn-primary" id="newTaskBtn" type="button"><svg><use href="#i-plus"/></svg><span class="btn-text">New Task</span></button>
+    </header>
+
+    <div id="viewRoot" class="view-root"></div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Task details">
+  <div class="drawer-head">
+    <span class="drawer-kind" id="drawerKind">New Task</span>
+    <button class="icon-btn" id="drawerClose" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-body">
+    <input class="drawer-title-input" id="drawerTitle" type="text" placeholder="Task title">
+    <textarea id="drawerDesc" rows="3" placeholder="Notes, acceptance criteria, links…"></textarea>
+    <div class="field">
+      <label>Status</label>
+      <div class="status-seg" id="drawerStatus">
+        <button type="button" data-status="not-started">To do</button>
+        <button type="button" data-status="in-progress">In progress</button>
+        <button type="button" data-status="completed">Done</button>
+      </div>
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="drawerLane">Priority lane</label>
+        <select id="drawerLane"></select>
+      </div>
+      <div class="field">
+        <label for="drawerBubble">Bubble</label>
+        <select id="drawerBubble"></select>
+      </div>
+      <div class="field">
+        <label for="drawerDue">Due date</label>
+        <input type="date" id="drawerDue">
+      </div>
+      <div class="field">
+        <label for="drawerEstimate">Estimate (min)</label>
+        <input type="number" id="drawerEstimate" min="5" step="5" placeholder="e.g. 25">
+      </div>
+      <div class="field full">
+        <label for="drawerRecurrence">Repeats</label>
+        <select id="drawerRecurrence">
+          <option value="none">Never</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="drawerTags">Tags</label>
+        <input id="drawerTags" type="text" placeholder="comma, separated, tags">
+      </div>
+      <div class="field full">
+        <label>Subtasks</label>
+        <div id="drawerSubtasks" style="display:grid;gap:8px;"></div>
+        <button class="btn btn-ghost btn-sm" id="drawerAddSub" type="button" style="justify-self:start;"><svg><use href="#i-plus"/></svg>Add subtask</button>
+      </div>
+    </div>
+    <div class="drawer-meta" id="drawerMeta"></div>
+  </div>
+  <div class="drawer-foot">
+    <button class="btn btn-ghost btn-sm" id="drawerArchive" type="button"><svg><use href="#i-archive"/></svg>Archive</button>
+    <button class="btn btn-danger btn-sm" id="drawerDelete" type="button"><svg><use href="#i-trash"/></svg>Delete</button>
+    <span style="flex:1"></span>
+    <button class="btn btn-primary btn-sm" id="drawerDone" type="button">Done</button>
+  </div>
+</aside>
+
+<div class="modal" id="bubbleModal" role="dialog" aria-modal="true" aria-labelledby="bubbleModalTitle">
+  <form class="modal-card" id="bubbleForm">
+    <h3 id="bubbleModalTitle">New Bubble</h3>
+    <p style="margin:-8px 0 0;font-size:0.82rem;color:var(--muted);">Bubbles group related tasks — projects, clients, life areas.</p>
+    <input id="bubbleName" type="text" placeholder="e.g. Deep Work, Growth, Clients" required>
+    <div class="field">
+      <label>Color</label>
+      <div class="color-row">
+        <input type="color" id="bubbleColor" value="#06b6d4">
+        <div class="swatch-row" id="bubbleSwatches"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal="bubbleModal">Cancel</button>
+      <button type="submit" class="btn btn-primary btn-sm">Save Bubble</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal" id="laneModal" role="dialog" aria-modal="true" aria-labelledby="laneModalTitle">
+  <form class="modal-card" id="laneForm">
+    <h3 id="laneModalTitle">New Lane</h3>
+    <p style="margin:-8px 0 0;font-size:0.82rem;color:var(--muted);">Lanes are board columns. Core priority lanes can’t be removed.</p>
+    <input id="laneName" type="text" placeholder="e.g. Backlog, QA, Someday" required>
+    <input id="laneDescription" type="text" placeholder="Optional description">
+    <div class="field">
+      <label>Color</label>
+      <div class="color-row">
+        <input type="color" id="laneColor" value="#8b5cf6">
+        <div class="swatch-row" id="laneSwatches"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal="laneModal">Cancel</button>
+      <button type="submit" class="btn btn-primary btn-sm">Save Lane</button>
+    </div>
+  </form>
+</div>
+
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="palette-card">
+    <div class="palette-input-row">
+      <svg><use href="#i-search"/></svg>
+      <input id="paletteInput" type="text" placeholder="Type a command or search tasks…" autocomplete="off">
+      <kbd>esc</kbd>
+    </div>
+    <div class="palette-list" id="paletteList"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'qto.v4.state';
+  const LEGACY_KEY = 'quantum-task-orchestrator-v3';
+  const UI_KEY = 'qto.v4.ui';
+  const THEME_KEY = 'qto.v4.theme';
+
+  const DEFAULT_LANES = [
+    { id: 'do-first', label: 'Do First', type: 'core', quadrant: 'urgent-important', description: 'Critical and time-sensitive — act now.', color: 'var(--lane-do-first)', hex: '#f43f5e' },
+    { id: 'delegate', label: 'Delegate', type: 'core', quadrant: 'urgent-not-important', description: 'Urgent, but someone else can own it.', color: 'var(--lane-delegate)', hex: '#f59e0b' },
+    { id: 'schedule', label: 'Schedule', type: 'core', quadrant: 'not-urgent-important', description: 'Important, strategic work. Time-block it.', color: 'var(--lane-schedule)', hex: '#6366f1' },
+    { id: 'eliminate', label: 'Eliminate', type: 'core', quadrant: 'not-urgent-not-important', description: 'Low ROI — drop, automate or defer.', color: 'var(--lane-eliminate)', hex: '#94a3b8' }
+  ];
+  const STATUSES = ['not-started', 'in-progress', 'completed'];
+  const STATUS_LABEL = { 'not-started': 'To do', 'in-progress': 'In progress', 'completed': 'Done' };
+  const SWATCHES = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#ec4899', '#94a3b8'];
+
+  let loadedFromLegacy = false;
+  let state = loadState();
+  let editingId = null;
+  let dragTaskId = null;
+  let undoStack = [];
+  let paletteIndex = 0;
+  let paletteItems = [];
+
+  const ui = Object.assign({
+    view: 'dashboard',
+    search: '',
+    laneFilter: 'all',
+    bubbleFilter: 'all',
+    statusFilter: 'all',
+    sort: 'smart',
+    plannerMode: 'matrix',
+    timelineRange: 'all'
+  }, loadUi());
+
+  const el = {};
+  const ids = ['nav', 'viewRoot', 'searchInput', 'quickAdd', 'quickAddGo', 'quickHint', 'paletteBtn', 'newTaskBtn',
+    'importBtn', 'importFile', 'exportBtn', 'themeBtn', 'themeIcon', 'menuBtn', 'overlay',
+    'drawer', 'drawerKind', 'drawerClose', 'drawerTitle', 'drawerDesc', 'drawerStatus', 'drawerLane', 'drawerBubble',
+    'drawerDue', 'drawerEstimate', 'drawerRecurrence', 'drawerTags', 'drawerSubtasks', 'drawerAddSub',
+    'drawerMeta', 'drawerArchive', 'drawerDelete', 'drawerDone',
+    'bubbleModal', 'bubbleForm', 'bubbleName', 'bubbleColor', 'bubbleSwatches',
+    'laneModal', 'laneForm', 'laneName', 'laneDescription', 'laneColor', 'laneSwatches',
+    'palette', 'paletteInput', 'paletteList', 'toasts'];
+
+  /* ---------- utilities ---------- */
+
+  const $id = (id) => document.getElementById(id);
+  const esc = (value) => String(value ?? '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+  const uid = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const capitalize = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+  function debounce(fn, ms) {
+    let timer;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), ms);
+    };
+  }
+
+  function todayStr(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function fmtDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + (dateStr.length === 10 ? 'T00:00:00' : ''));
+    if (Number.isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+
+  function fmtDateFull(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + (dateStr.length === 10 ? 'T00:00:00' : ''));
+    if (Number.isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  function relTime(iso) {
+    if (!iso) return '';
+    const then = new Date(iso).getTime();
+    if (Number.isNaN(then)) return '';
+    const diff = then - Date.now();
+    const day = 86400000;
+    const abs = Math.abs(diff);
+    if (abs < 3600000) return Math.max(1, Math.round(abs / 60000)) + 'm';
+    if (abs < day) return Math.round(abs / 3600000) + 'h';
+    if (abs < day * 30) return Math.round(abs / day) + 'd';
+    return Math.round(abs / (day * 30)) + 'mo';
+  }
+
+  function dueMeta(task) {
+    if (!task.dueDate) return null;
+    const today = todayStr();
+    const overdue = task.dueDate < today && task.status !== 'completed';
+    const isToday = task.dueDate === today;
+    return { overdue, isToday, label: fmtDate(task.dueDate), rel: relTime(task.dueDate + 'T23:59:59') };
+  }
+
+  function isOverdue(task) {
+    return Boolean(dueMeta(task)?.overdue);
+  }
+
+  function laneOf(id) {
+    return state.lanes.find((l) => l.id === id) || state.lanes[0] || DEFAULT_LANES[0];
+  }
+
+  function bubbleOf(id) {
+    return state.bubbles.find((b) => b.id === id) || null;
+  }
+
+  function computeProgress(task) {
+    if (task.status === 'completed') return 1;
+    if (task.subtasks.length) {
+      return task.subtasks.filter((s) => s.completed).length / task.subtasks.length;
+    }
+    return task.status === 'in-progress' ? 0.5 : 0;
+  }
+
+  function icon(name) {
+    return `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  }
+
+  /* ---------- state: load / save / migrate ---------- */
+
+  function normalizeTask(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
+      title: String(raw.title ?? 'Untitled task'),
+      description: String(raw.description ?? ''),
+      status: STATUSES.includes(raw.status) ? raw.status : 'not-started',
+      laneId: typeof raw.laneId === 'string' ? raw.laneId : 'do-first',
+      dueDate: raw.dueDate || null,
+      estimatedMinutes: Number.isFinite(raw.estimatedMinutes) ? Number(raw.estimatedMinutes) : null,
+      bubbleId: typeof raw.bubbleId === 'string' ? raw.bubbleId : null,
+      recurrence: ['none', 'daily', 'weekly', 'monthly'].includes(raw.recurrence) ? raw.recurrence : 'none',
+      tags: Array.isArray(raw.tags) ? raw.tags.map(String).filter(Boolean) : [],
+      subtasks: Array.isArray(raw.subtasks)
+        ? raw.subtasks.filter(Boolean).map((s) => ({
+            id: typeof s.id === 'string' && s.id ? s.id : uid(),
+            title: String(s.title ?? s.value ?? ''),
+            completed: Boolean(s.completed)
+          })).filter((s) => s.title)
+        : [],
+      order: Number.isFinite(raw.order) ? Number(raw.order) : Date.now(),
+      createdAt: raw.createdAt || new Date().toISOString(),
+      updatedAt: raw.updatedAt || raw.createdAt || new Date().toISOString(),
+      completedAt: raw.completedAt || null
+    };
+  }
+
+  function normalizeBubble(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
+      name: String(raw.name ?? 'Unnamed bubble'),
+      color: typeof raw.color === 'string' ? raw.color : '#06b6d4',
+      createdAt: raw.createdAt || new Date().toISOString()
+    };
+  }
+
+  function normalizeLane(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const base = DEFAULT_LANES.find((l) => l.id === raw.id);
+    if (base) return { ...base };
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
+      label: String(raw.label ?? 'Custom lane'),
+      type: 'custom',
+      quadrant: raw.quadrant || null,
+      description: String(raw.description ?? ''),
+      color: typeof raw.color === 'string' ? raw.color : '#8b5cf6',
+      hex: typeof raw.hex === 'string' ? raw.hex : '#8b5cf6'
+    };
+  }
+
+  function mergeLanes(lanes) {
+    const coreIds = new Set(DEFAULT_LANES.map((l) => l.id));
+    const custom = lanes.filter((l) => !coreIds.has(l.id));
+    return [...DEFAULT_LANES.map((l) => ({ ...l })), ...custom];
+  }
+
+  function blankState() {
+    return {
+      tasks: [],
+      archived: [],
+      bubbles: [],
+      lanes: mergeLanes([]),
+      lastCompletedDate: null,
+      streak: 0,
+      version: '4.0.0'
+    };
+  }
+
+  function sanitizeState(parsed) {
+    const safe = blankState();
+    if (!parsed || typeof parsed !== 'object') return safe;
+    if (Array.isArray(parsed.tasks)) safe.tasks = parsed.tasks.map(normalizeTask).filter(Boolean);
+    if (Array.isArray(parsed.archived)) safe.archived = parsed.archived.map(normalizeTask).filter(Boolean);
+    if (Array.isArray(parsed.bubbles)) safe.bubbles = parsed.bubbles.map(normalizeBubble).filter(Boolean);
+    if (Array.isArray(parsed.lanes)) safe.lanes = mergeLanes(parsed.lanes.map(normalizeLane).filter(Boolean));
+    if (typeof parsed.lastCompletedDate === 'string') safe.lastCompletedDate = parsed.lastCompletedDate;
+    if (typeof parsed.streak === 'number') safe.streak = parsed.streak;
+    return safe;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return sanitizeState(JSON.parse(raw));
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        loadedFromLegacy = true;
+        const migrated = sanitizeState(JSON.parse(legacy));
+        migrated.version = '4.0.0';
+        return migrated;
+      }
+    } catch (err) {
+      console.error('Failed to load state', err);
+    }
+    return blankState();
+  }
+
+  const saveState = debounce(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      console.error('Failed to save state', err);
+      toast('Could not save — storage may be full.', 'error');
+    }
+  }, 120);
+
+  function loadUi() {
+    try {
+      return JSON.parse(localStorage.getItem(UI_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  const saveUi = debounce(() => {
+    localStorage.setItem(UI_KEY, JSON.stringify(ui));
+  }, 200);
+
+  /* ---------- undo ---------- */
+
+  function snapshot() {
+    undoStack.push(JSON.stringify({ tasks: state.tasks, archived: state.archived, bubbles: state.bubbles, lanes: state.lanes, streak: state.streak, lastCompletedDate: state.lastCompletedDate }));
+    if (undoStack.length > 30) undoStack.shift();
+  }
+
+  function undo() {
+    const snap = undoStack.pop();
+    if (!snap) {
+      toast('Nothing to undo.', 'info');
+      return;
+    }
+    Object.assign(state, JSON.parse(snap));
+    saveState();
+    render();
+    toast('Undone.', 'info');
+  }
+
+  /* ---------- theme ---------- */
+
+  function applyTheme(theme) {
+    document.body.dataset.theme = theme;
+    if (el.themeIcon) el.themeIcon.innerHTML = `<use href="#i-${theme === 'dark' ? 'sun' : 'moon'}"/>`;
+    localStorage.setItem(THEME_KEY, theme);
+  }
+
+  function initTheme() {
+    const stored = localStorage.getItem(THEME_KEY);
+    const theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(theme);
+  }
+
+  function toggleTheme() {
+    applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+  }
+
+  /* ---------- toasts ---------- */
+
+  function toast(message, kind = 'success', action = null) {
+    const node = document.createElement('div');
+    node.className = `toast ${kind}`;
+    node.innerHTML = `<span class="t-dot"></span><span>${esc(message)}</span>`;
+    let done = false;
+    const dismiss = () => {
+      if (done) return;
+      done = true;
+      node.classList.add('leaving');
+      setTimeout(() => node.remove(), 220);
+    };
+    if (action) {
+      const btn = document.createElement('button');
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => {
+        action.run();
+        dismiss();
+      });
+      node.appendChild(btn);
+    }
+    el.toasts.appendChild(node);
+    while (el.toasts.children.length > 3) el.toasts.firstChild.remove();
+    setTimeout(dismiss, action ? 6000 : 3200);
+  }
+
+  /* ---------- task operations ---------- */
+
+  function nextOrder(laneId) {
+    const orders = state.tasks.filter((t) => t.laneId === laneId).map((t) => t.order ?? 0);
+    return orders.length ? Math.min(...orders) - 1 : 0;
+  }
+
+  function createTask(data, opts = {}) {
+    if (!opts.silent) snapshot();
+    const now = new Date().toISOString();
+    const task = normalizeTask({
+      ...data,
+      id: uid(),
+      order: data.order ?? nextOrder(data.laneId || 'do-first'),
+      createdAt: now,
+      updatedAt: now
+    });
+    state.tasks.unshift(task);
+    saveState();
+    return task;
+  }
+
+  function updateTask(taskId, updates, opts = {}) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    if (!opts.silent) snapshot();
+    const wasCompleted = task.status === 'completed';
+    Object.assign(task, updates, { updatedAt: new Date().toISOString() });
+    if (task.status === 'completed' && !wasCompleted) {
+      task.completedAt = new Date().toISOString();
+      touchStreak();
+      if (task.recurrence !== 'none') scheduleNextOccurrence(task);
+    }
+    if (task.status !== 'completed' && wasCompleted) {
+      task.completedAt = null;
+    }
+    saveState();
+  }
+
+  function toggleCompletion(taskId) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const completing = task.status !== 'completed';
+    updateTask(taskId, { status: completing ? 'completed' : 'in-progress' });
+    if (completing) {
+      toast(`“${task.title}” completed`, 'success');
+    }
+    render();
+  }
+
+  function touchStreak() {
+    const today = todayStr();
+    if (state.lastCompletedDate === today) return;
+    const yesterday = todayStr(-1);
+    state.streak = state.lastCompletedDate === yesterday ? state.streak + 1 : 1;
+    state.lastCompletedDate = today;
+  }
+
+  function scheduleNextOccurrence(task) {
+    const base = task.dueDate || todayStr();
+    const next = new Date(base + 'T00:00:00');
+    if (Number.isNaN(next.getTime())) return;
+    if (task.recurrence === 'daily') next.setDate(next.getDate() + 1);
+    if (task.recurrence === 'weekly') next.setDate(next.getDate() + 7);
+    if (task.recurrence === 'monthly') next.setMonth(next.getMonth() + 1);
+    createTask({
+      title: task.title,
+      description: task.description,
+      laneId: task.laneId,
+      dueDate: next.toISOString().slice(0, 10),
+      estimatedMinutes: task.estimatedMinutes,
+      bubbleId: task.bubbleId,
+      recurrence: task.recurrence,
+      tags: [...task.tags],
+      subtasks: task.subtasks.map((s) => ({ title: s.title, completed: false }))
+    }, { silent: true });
+    toast(`Recurring task rescheduled for ${fmtDate(next.toISOString().slice(0, 10))}.`, 'info');
+  }
+
+  function archiveTask(taskId) {
+    const index = state.tasks.findIndex((t) => t.id === taskId);
+    if (index === -1) return;
+    snapshot();
+    const [task] = state.tasks.splice(index, 1);
+    state.archived.unshift(task);
+    saveState();
+    render();
+    toast('Task archived.', 'info', { label: 'Undo', run: undo });
+  }
+
+  function deleteTask(taskId) {
+    const index = state.tasks.findIndex((t) => t.id === taskId);
+    if (index === -1) return;
+    snapshot();
+    const [task] = state.tasks.splice(index, 1);
+    saveState();
+    if (editingId === taskId) closeDrawer();
+    render();
+    toast(`“${task.title}” deleted.`, 'error', { label: 'Undo', run: undo });
+  }
+
+  function restoreTask(taskId) {
+    const index = state.archived.findIndex((t) => t.id === taskId);
+    if (index === -1) return;
+    snapshot();
+    const [task] = state.archived.splice(index, 1);
+    state.tasks.unshift(task);
+    saveState();
+    render();
+    toast('Task restored.', 'success');
+  }
+
+  function deleteArchived(taskId) {
+    const index = state.archived.findIndex((t) => t.id === taskId);
+    if (index === -1) return;
+    snapshot();
+    const [task] = state.archived.splice(index, 1);
+    saveState();
+    render();
+    toast(`“${task.title}” permanently deleted.`, 'error', { label: 'Undo', run: undo });
+  }
+
+  function restoreAllArchived() {
+    if (!state.archived.length) return;
+    snapshot();
+    state.tasks.unshift(...state.archived);
+    state.archived = [];
+    saveState();
+    render();
+    toast('All archived tasks restored.', 'success');
+  }
+
+  function toggleSubtask(taskId, subtaskId, completed) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const sub = task.subtasks.find((s) => s.id === subtaskId);
+    if (!sub) return;
+    sub.completed = completed;
+    task.updatedAt = new Date().toISOString();
+    saveState();
+  }
+
+  function moveTask(taskId, laneId, beforeTaskId = null) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task || task.laneId === laneId && beforeTaskId === task.id) return;
+    snapshot();
+    task.laneId = laneId;
+    task.updatedAt = new Date().toISOString();
+    state.tasks = state.tasks.filter((t) => t.id !== taskId);
+    if (beforeTaskId) {
+      const index = state.tasks.findIndex((t) => t.id === beforeTaskId);
+      if (index >= 0) {
+        task.order = state.tasks[index].order - 0.5;
+        state.tasks.splice(index, 0, task);
+      } else {
+        task.order = nextOrder(laneId);
+        state.tasks.unshift(task);
+      }
+    } else {
+      task.order = nextOrder(laneId);
+      state.tasks.unshift(task);
+    }
+    saveState();
+    render();
+  }
+
+  function updateSelects() {
+    el.drawerLane.innerHTML = state.lanes.map((l) => `<option value="${esc(l.id)}">${esc(l.label)}</option>`).join('');
+    el.drawerBubble.innerHTML = `<option value="">No bubble</option>` + state.bubbles.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  }
+
+  /* ---------- filtering & sorting ---------- */
+
+  function matchesSearch(task, query) {
+    if (!query) return true;
+    const q = query.toLowerCase();
+    return task.title.toLowerCase().includes(q)
+      || task.description.toLowerCase().includes(q)
+      || task.tags.some((tag) => tag.toLowerCase().includes(q))
+      || (bubbleOf(task.bubbleId)?.name.toLowerCase().includes(q) ?? false);
+  }
+
+  function getFilteredTasks() {
+    return state.tasks.filter((t) => {
+      if (!matchesSearch(t, ui.search)) return false;
+      if (ui.laneFilter !== 'all' && t.laneId !== ui.laneFilter) return false;
+      if (ui.bubbleFilter !== 'all' && t.bubbleId !== ui.bubbleFilter) return false;
+      if (ui.statusFilter !== 'all' && t.status !== ui.statusFilter) return false;
+      return true;
+    });
+  }
+
+  function sortTasks(tasks) {
+    const sorted = [...tasks];
+    const smart = (a, b) => {
+      const rank = (t) => (t.status === 'completed' ? 2 : 0) + (isOverdue(t) ? -1 : 0);
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      const da = a.dueDate || '9999-12-31';
+      const db = b.dueDate || '9999-12-31';
+      if (da !== db) return da < db ? -1 : 1;
+      return (a.order ?? 0) - (b.order ?? 0);
+    };
+    const comparators = {
+      smart,
+      'created-desc': (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+      'created-asc': (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+      'due-asc': (a, b) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31'),
+      'due-desc': (a, b) => (b.dueDate || '0000-01-01').localeCompare(a.dueDate || '0000-01-01'),
+      'priority': (a, b) => state.lanes.findIndex((l) => l.id === a.laneId) - state.lanes.findIndex((l) => l.id === b.laneId),
+      'progress': (a, b) => computeProgress(b) - computeProgress(a),
+      'estimate': (a, b) => (b.estimatedMinutes || 0) - (a.estimatedMinutes || 0)
+    };
+    return sorted.sort(comparators[ui.sort] || smart);
+  }
+
+  /* ---------- shared render fragments ---------- */
+
+  function chipRow(task) {
+    const parts = [];
+    const dm = dueMeta(task);
+    if (dm) {
+      const cls = dm.overdue ? 'due-over' : dm.isToday ? 'due-today' : '';
+      parts.push(`<span class="chip ${cls}">${icon('clock')}${dm.overdue ? 'Overdue · ' : ''}${dm.label}</span>`);
+    }
+    if (task.estimatedMinutes) parts.push(`<span class="chip">${task.estimatedMinutes}m</span>`);
+    if (task.recurrence !== 'none') parts.push(`<span class="chip recurrence">${icon('repeat')}${capitalize(task.recurrence)}</span>`);
+    const bubble = bubbleOf(task.bubbleId);
+    if (bubble) {
+      parts.push(`<span class="chip bubble" style="background:${esc(bubble.color)}1f;color:${esc(bubble.color)};">${esc(bubble.name)}</span>`);
+    }
+    task.tags.slice(0, 3).forEach((tag) => parts.push(`<span class="chip tag">#${esc(tag)}</span>`));
+    return parts.length ? `<div class="chip-row">${parts.join('')}</div>` : '';
+  }
+
+  function taskCard(task) {
+    const progress = Math.round(computeProgress(task) * 100);
+    const done = task.status === 'completed';
+    return `
+      <article class="task-card ${done ? 'completed' : ''}" draggable="true" data-task="${esc(task.id)}" data-action="open-task" tabindex="0" role="button" aria-label="${esc(task.title)}">
+        <div class="task-top">
+          <button class="task-check ${done ? 'done' : ''}" data-action="toggle" data-task="${esc(task.id)}" type="button" aria-label="Toggle complete">${icon('check')}</button>
+          <h5 class="task-title">${esc(task.title)}</h5>
+        </div>
+        ${task.description ? `<p class="task-desc">${esc(task.description)}</p>` : ''}
+        ${chipRow(task)}
+        ${progress > 0 && progress < 100 ? `<div class="progress"><span style="width:${progress}%"></span></div>` : ''}
+      </article>`;
+  }
+
+  function listRow(task) {
+    const progress = Math.round(computeProgress(task) * 100);
+    const done = task.status === 'completed';
+    const dm = dueMeta(task);
+    return `
+      <div class="list-row ${done ? 'completed' : ''}" data-action="open-task" data-task="${esc(task.id)}" tabindex="0" role="button">
+        <button class="task-check ${done ? 'done' : ''}" data-action="toggle" data-task="${esc(task.id)}" type="button" aria-label="Toggle complete">${icon('check')}</button>
+        <div class="list-main">
+          <h5 class="task-title" style="margin:0;font-size:0.9rem;">${esc(task.title)}</h5>
+          <div class="list-meta">
+            <span class="chip" style="border-color:transparent;background:${esc(laneOf(task.laneId).hex)}1c;color:${esc(laneOf(task.laneId).hex)};">${esc(laneOf(task.laneId).label)}</span>
+            ${dm ? `<span class="chip ${dm.overdue ? 'due-over' : dm.isToday ? 'due-today' : ''}">${icon('clock')}${dm.label}</span>` : ''}
+            ${task.subtasks.length ? `<span class="chip">${task.subtasks.filter((s) => s.completed).length}/${task.subtasks.length} subtasks</span>` : ''}
+            ${task.tags.slice(0, 3).map((tag) => `<span class="chip tag">#${esc(tag)}</span>`).join('')}
+          </div>
+        </div>
+        ${progress > 0 && progress < 100 ? `<div class="progress" style="margin:0;width:90px;"><span style="width:${progress}%"></span></div>` : ''}
+        <div class="list-actions">
+          <button class="icon-btn" data-action="edit" data-task="${esc(task.id)}" type="button" aria-label="Edit">${icon('edit')}</button>
+          <button class="icon-btn" data-action="archive" data-task="${esc(task.id)}" type="button" aria-label="Archive">${icon('archive')}</button>
+          <button class="icon-btn" data-action="delete" data-task="${esc(task.id)}" type="button" aria-label="Delete">${icon('trash')}</button>
+        </div>
+      </div>`;
+  }
+
+  function emptyState(iconName, title, hint, cta = null) {
+    return `
+      <div class="empty">
+        ${icon(iconName)}
+        <b>${esc(title)}</b>
+        <span>${esc(hint)}</span>
+        ${cta ? `<button class="btn btn-primary btn-sm" data-action="${esc(cta.action)}" type="button">${icon('plus')}${esc(cta.label)}</button>` : ''}
+      </div>`;
+  }
+
+  /* ---------- views ---------- */
+
+  function render() {
+    updateNavCounts();
+    renderView();
+    saveUi();
+  }
+
+  function updateNavCounts() {
+    const openCount = state.tasks.filter((t) => t.status !== 'completed').length;
+    document.querySelectorAll('[data-count="tasks"]').forEach((n) => { n.textContent = openCount; });
+    document.querySelectorAll('[data-count="archive"]').forEach((n) => { n.textContent = state.archived.length; });
+    document.querySelectorAll('#nav .nav-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === ui.view);
+    });
+  }
+
+  function renderView() {
+    const views = {
+      dashboard: renderDashboard,
+      board: renderBoard,
+      planner: renderPlanner,
+      tasks: renderTasks,
+      analytics: renderAnalytics,
+      archive: renderArchive
+    };
+    el.viewRoot.innerHTML = (views[ui.view] || renderDashboard)();
+    el.viewRoot.className = `view view-${ui.view}`;
+  }
+
+  function kpi(label, value, detail, tone = '') {
+    return `<div class="kpi ${tone}"><span class="kpi-label">${esc(label)}</span><span class="kpi-value">${esc(value)}</span><span class="kpi-detail">${esc(detail)}</span></div>`;
+  }
+
+  function renderDashboard() {
+    const tasks = state.tasks;
+    const today = todayStr();
+    const dueToday = tasks.filter((t) => t.dueDate === today && t.status !== 'completed');
+    const overdue = tasks.filter((t) => isOverdue(t));
+    const completedToday = tasks.filter((t) => t.completedAt && t.completedAt.slice(0, 10) === today).length;
+    const inProgress = tasks.filter((t) => t.status === 'in-progress');
+    const focusList = sortTasks([...overdue, ...dueToday, ...inProgress]).filter((t) => t.status !== 'completed').slice(0, 7);
+    const upcoming = sortTasks(tasks.filter((t) => t.dueDate && t.dueDate > today && t.status !== 'completed')).slice(0, 5);
+    const done = tasks.filter((t) => t.status === 'completed').length;
+    const rate = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+    const focusMinutes = tasks.filter((t) => t.status !== 'completed').reduce((sum, t) => sum + (t.estimatedMinutes || 0), 0);
+
+    const kpis = [
+      kpi('Open Tasks', tasks.filter((t) => t.status !== 'completed').length, `${inProgress.length} in progress`, 'tone-accent'),
+      kpi('Due Today', dueToday.length, completedToday ? `${completedToday} done today` : 'nothing done yet', dueToday.length ? 'tone-danger' : ''),
+      kpi('Overdue', overdue.length, overdue.length ? 'needs attention' : 'all clear', overdue.length ? 'tone-danger' : 'tone-success'),
+      kpi('Day Streak', state.streak || 0, 'consecutive completion days'),
+      kpi('Completion', `${rate}%`, `${done} of ${tasks.length} tasks`),
+      kpi('Focus Left', `${focusMinutes}m`, 'estimated workload')
+    ];
+
+    const quadrantCells = DEFAULT_LANES.map((lane) => {
+      const laneTasks = tasks.filter((t) => t.laneId === lane.id && t.status !== 'completed');
+      return `
+        <div class="quadrant" data-drop-lane="${esc(lane.id)}" data-goto="board">
+          <div class="q-head">
+            <span class="col-dot" style="background:${esc(lane.hex)}"></span>
+            <h4>${esc(lane.label)}</h4>
+            <small>${laneTasks.length} open</small>
+          </div>
+          <div class="q-chips">
+            ${laneTasks.slice(0, 4).map((t) => qChip(t)).join('') || `<small style="color:var(--muted);">Nothing here — enjoy the calm.</small>`}
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="view-head">
+        <div>
+          <h2>${greeting()}</h2>
+          <p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · ${overdue.length ? `${overdue.length} overdue task${overdue.length > 1 ? 's' : ''}` : 'You’re on top of things'}</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost btn-sm" data-action="new-bubble" type="button">${icon('layers')}New Bubble</button>
+          <button class="btn btn-ghost btn-sm" data-action="new-lane" type="button">${icon('board')}New Lane</button>
+        </div>
+      </div>
+      <div class="kpi-grid">${kpis.join('')}</div>
+      <div class="two-col">
+        <div class="card">
+          <h3>${icon('flame')}Today’s Focus</h3>
+          ${focusList.length
+            ? `<div class="task-list">${focusList.map(listRow).join('')}</div>`
+            : emptyState('check', 'Inbox zero energy', 'No urgent or in-progress tasks. Add one with the quick bar above.', { action: 'new-task', label: 'Add a task' })}
+        </div>
+        <div style="display:grid;gap:22px;">
+          <div class="card">
+            <h3>${icon('clock')}Coming Up</h3>
+            ${upcoming.length
+              ? `<div class="task-list">${upcoming.map(listRow).join('')}</div>`
+              : `<div class="empty" style="padding:22px;"><span>Nothing scheduled in the next days.</span></div>`}
+          </div>
+          <div class="card">
+            <h3>${icon('grid')}Priority Snapshot</h3>
+            <div class="matrix" style="gap:10px;">
+              ${quadrantCells}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function greeting() {
+    const h = new Date().getHours();
+    if (h < 5) return 'Late shift';
+    if (h < 12) return 'Good morning';
+    if (h < 18) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  function qChip(task) {
+    const done = task.status === 'completed';
+    return `
+      <span class="q-chip ${done ? 'completed' : ''}" draggable="true" data-task="${esc(task.id)}" data-action="open-task" title="${esc(task.title)}">
+        <button class="q-check ${done ? 'done' : ''}" data-action="toggle" data-task="${esc(task.id)}" type="button" aria-label="Toggle complete">${icon('check')}</button>
+        <span>${esc(task.title)}</span>
+        ${task.dueDate ? `<small>${fmtDate(task.dueDate)}</small>` : ''}
+      </span>`;
+  }
+
+  function renderBoard() {
+    const tasks = getFilteredTasks();
+    const columns = state.lanes.map((lane) => {
+      const laneTasks = sortTasks(tasks.filter((t) => t.laneId === lane.id));
+      return `
+        <section class="board-col" data-lane="${esc(lane.id)}" data-drop-lane="${esc(lane.id)}">
+          <header class="col-head">
+            <span class="col-dot" style="background:${esc(lane.hex)}"></span>
+            <h4>${esc(lane.label)}</h4>
+            <span class="col-count">${laneTasks.length}</span>
+            <div class="col-actions">
+              ${lane.type === 'custom' ? `<button class="icon-btn" data-action="delete-lane" data-lane="${esc(lane.id)}" type="button" aria-label="Delete lane">${icon('trash')}</button>` : ''}
+            </div>
+          </header>
+          <div class="col-body" data-drop-lane="${esc(lane.id)}">
+            ${laneTasks.map(taskCard).join('')}
+          </div>
+          <button class="col-add" data-action="add-task-lane" data-lane="${esc(lane.id)}" type="button">${icon('plus')}Add task</button>
+        </section>`;
+    }).join('');
+
+    return `
+      <div class="view-head">
+        <div>
+          <h2>Board</h2>
+          <p>Drag cards between lanes to re-prioritize. ${ui.search || ui.laneFilter !== 'all' || ui.bubbleFilter !== 'all' ? 'Filters active.' : ''}</p>
+        </div>
+        <div class="filter-bar">
+          <select class="control" id="laneFilterSelect" aria-label="Filter by lane">
+            <option value="all">All lanes</option>
+            ${state.lanes.map((l) => `<option value="${esc(l.id)}" ${ui.laneFilter === l.id ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}
+          </select>
+          ${bubbleChips()}
+          <button class="btn btn-ghost btn-sm" data-action="new-lane" type="button">${icon('plus')}Lane</button>
+        </div>
+      </div>
+      <div class="board">
+        ${columns}
+        <button class="board-col col-add" data-action="new-lane" type="button" style="min-height:120px;justify-content:center;">${icon('plus')}Add lane</button>
+      </div>`;
+  }
+
+  function bubbleChips() {
+    return `
+      <button class="bubble-chip ${ui.bubbleFilter === 'all' ? 'active' : ''}" data-action="filter-bubble" data-bubble="all" type="button">All bubbles</button>
+      ${state.bubbles.map((b) => `
+        <button class="bubble-chip ${ui.bubbleFilter === b.id ? 'active' : ''}" data-action="filter-bubble" data-bubble="${esc(b.id)}" type="button">
+          <span class="dot" style="background:${esc(b.color)}"></span>${esc(b.name)}
+          <span data-role="edit-bubble" data-bubble="${esc(b.id)}" title="Edit bubble">${icon('edit')}</span>
+        </button>`).join('')}
+      <button class="bubble-chip" data-action="new-bubble" type="button">${icon('plus')}Bubble</button>`;
+  }
+
+  function renderPlanner() {
+    if (ui.plannerMode === 'matrix') {
+      const quadrants = state.lanes.filter((l) => l.quadrant).map((lane) => {
+        const laneTasks = getFilteredTasks().filter((t) => t.laneId === lane.id);
+        return `
+          <section class="quadrant" data-drop-lane="${esc(lane.id)}">
+            <div class="q-head">
+              <span class="col-dot" style="background:${esc(lane.hex)}"></span>
+              <h4>${esc(lane.label)}</h4>
+              <small>${lane.description}</small>
+            </div>
+            <div class="q-chips">
+              ${laneTasks.map(qChip).join('') || `<small style="color:var(--muted);">Empty quadrant.</small>`}
+            </div>
+          </section>`;
+      }).join('');
+      return `
+        <div class="view-head">
+          <div><h2>Planner</h2><p>Eisenhower matrix — drag chips to re-triage.</p></div>
+          <div class="segmented">
+            <button type="button" class="active" data-action="planner-mode" data-mode="matrix">Matrix</button>
+            <button type="button" data-action="planner-mode" data-mode="timeline">Timeline</button>
+          </div>
+        </div>
+        <div class="matrix">${quadrants}</div>`;
+    }
+
+    const today = todayStr();
+    const weekEnd = todayStr(7);
+    const buckets = {
+      'Overdue': getFilteredTasks().filter((t) => isOverdue(t)),
+      'Today': getFilteredTasks().filter((t) => t.dueDate === today && t.status !== 'completed'),
+      'This week': getFilteredTasks().filter((t) => t.dueDate > today && t.dueDate <= weekEnd && t.status !== 'completed'),
+      'Later': getFilteredTasks().filter((t) => t.dueDate > weekEnd && t.status !== 'completed'),
+      'No date': getFilteredTasks().filter((t) => !t.dueDate && t.status !== 'completed')
+    };
+    const groups = Object.entries(buckets).filter(([, tasks]) => tasks.length).map(([name, tasks]) => `
+      <div class="tl-group">
+        <h4>${esc(name)} <span class="tl-count">${tasks.length}</span></h4>
+        ${sortTasks(tasks).map(timelineItem).join('')}
+      </div>`).join('');
+    return `
+      <div class="view-head">
+        <div><h2>Planner</h2><p>Chronological mission timeline.</p></div>
+        <div class="segmented">
+          <button type="button" data-action="planner-mode" data-mode="matrix">Matrix</button>
+          <button type="button" class="active" data-action="planner-mode" data-mode="timeline">Timeline</button>
+        </div>
+      </div>
+      ${groups || emptyState('clock', 'Nothing scheduled', 'Tasks with due dates will appear here.', { action: 'new-task', label: 'Plan a task' })}`;
+  }
+
+  function timelineItem(task) {
+    const done = task.status === 'completed';
+    const dm = dueMeta(task);
+    return `
+      <div class="tl-item ${done ? 'completed' : ''}" data-action="open-task" data-task="${esc(task.id)}" role="button" tabindex="0">
+        <div class="tl-when">${dm ? `<b>${fmtDate(task.dueDate).split(' ')[1] || fmtDate(task.dueDate)}</b>${fmtDate(task.dueDate).split(' ')[0]}` : '<b>—</b>no date'}</div>
+        <button class="task-check ${done ? 'done' : ''}" data-action="toggle" data-task="${esc(task.id)}" type="button" aria-label="Toggle complete">${icon('check')}</button>
+        <div class="tl-main">
+          <h5 class="task-title" style="margin:0;font-size:0.9rem;">${esc(task.title)}</h5>
+          <div class="chip-row" style="margin-left:0;">
+            <span class="chip" style="border-color:transparent;background:${esc(laneOf(task.laneId).hex)}1c;color:${esc(laneOf(task.laneId).hex)};">${esc(laneOf(task.laneId).label)}</span>
+            ${dm ? `<span class="chip ${dm.overdue ? 'due-over' : dm.isToday ? 'due-today' : ''}">${dm.overdue ? 'Overdue' : esc(fmtDateFull(task.dueDate))}</span>` : ''}
+            ${task.recurrence !== 'none' ? `<span class="chip recurrence">${icon('repeat')}${capitalize(task.recurrence)}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderTasks() {
+    const tasks = sortTasks(getFilteredTasks());
+    return `
+      <div class="view-head">
+        <div><h2>All Tasks</h2><p>${tasks.length} task${tasks.length === 1 ? '' : 's'} in view.</p></div>
+        <div class="filter-bar">
+          <select class="control" id="statusFilterSelect" aria-label="Filter by status">
+            <option value="all">Any status</option>
+            ${STATUSES.map((s) => `<option value="${s}" ${ui.statusFilter === s ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}
+          </select>
+          <select class="control" id="laneFilterSelect" aria-label="Filter by lane">
+            <option value="all">All lanes</option>
+            ${state.lanes.map((l) => `<option value="${esc(l.id)}" ${ui.laneFilter === l.id ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}
+          </select>
+          <select class="control" id="sortSelect" aria-label="Sort">
+            <option value="smart" ${ui.sort === 'smart' ? 'selected' : ''}>Smart order</option>
+            <option value="due-asc" ${ui.sort === 'due-asc' ? 'selected' : ''}>Due date ↑</option>
+            <option value="due-desc" ${ui.sort === 'due-desc' ? 'selected' : ''}>Due date ↓</option>
+            <option value="created-desc" ${ui.sort === 'created-desc' ? 'selected' : ''}>Newest first</option>
+            <option value="created-asc" ${ui.sort === 'created-asc' ? 'selected' : ''}>Oldest first</option>
+            <option value="priority" ${ui.sort === 'priority' ? 'selected' : ''}>Priority</option>
+            <option value="progress" ${ui.sort === 'progress' ? 'selected' : ''}>Progress</option>
+            <option value="estimate" ${ui.sort === 'estimate' ? 'selected' : ''}>Estimate</option>
+          </select>
+        </div>
+      </div>
+      <div class="card" style="padding:8px;display:flex;flex-wrap:wrap;gap:8px;">${bubbleChips()}</div>
+      <div class="task-list">
+        ${tasks.length ? tasks.map(listRow).join('') : emptyState('inbox', 'No tasks match', 'Adjust filters or add a task from the quick bar.', { action: 'new-task', label: 'New task' })}
+      </div>`;
+  }
+
+  function renderAnalytics() {
+    const tasks = state.tasks;
+    const total = tasks.length;
+    const done = tasks.filter((t) => t.status === 'completed').length;
+    const recurring = tasks.filter((t) => t.recurrence !== 'none').length;
+    const estimated = tasks.reduce((sum, t) => sum + (t.estimatedMinutes || 0), 0);
+    const avgSubtasks = total ? (tasks.reduce((sum, t) => sum + t.subtasks.length, 0) / total).toFixed(1) : '0';
+    const overdue = tasks.filter((t) => isOverdue(t)).length;
+
+    const days = 14;
+    const counts = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const day = todayStr(-i);
+      counts.push({
+        day,
+        label: new Date(day + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'narrow' }),
+        n: tasks.filter((t) => t.completedAt && t.completedAt.slice(0, 10) === day).length
+      });
+    }
+    const maxCount = Math.max(1, ...counts.map((c) => c.n));
+    const spark = `<div class="spark">${counts.map((c) => `
+      <div class="spark-col" title="${c.day}: ${c.n} completed">
+        <div class="spark-bar ${c.n ? '' : 'empty'}" style="height:${Math.max(4, (c.n / maxCount) * 100)}%"></div>
+        <small>${c.label}</small>
+      </div>`).join('')}</div>`;
+
+    const laneBars = state.lanes.map((lane) => {
+      const n = tasks.filter((t) => t.laneId === lane.id).length;
+      const pct = total ? Math.round((n / total) * 100) : 0;
+      return `<div class="bar-row"><label>${esc(lane.label)}</label><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${esc(lane.hex)};"></div></div><small>${n}</small></div>`;
+    }).join('');
+
+    const statusBars = STATUSES.map((s) => {
+      const n = tasks.filter((t) => t.status === s).length;
+      const pct = total ? Math.round((n / total) * 100) : 0;
+      const color = s === 'completed' ? 'var(--success)' : s === 'in-progress' ? 'var(--accent)' : 'var(--lane-eliminate)';
+      return `<div class="bar-row"><label>${STATUS_LABEL[s]}</label><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color};"></div></div><small>${n}</small></div>`;
+    }).join('');
+
+    const bubbleBars = state.bubbles.map((b) => {
+      const n = tasks.filter((t) => t.bubbleId === b.id).length;
+      const pct = total ? Math.round((n / total) * 100) : 0;
+      return `<div class="bar-row"><label>${esc(b.name)}</label><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${esc(b.color)};"></div></div><small>${n}</small></div>`;
+    }).join('');
+
+    return `
+      <div class="view-head">
+        <div><h2>Analytics</h2><p>Operational signals across your workspace.</p></div>
+        <span class="chip">${icon('clock')}Updated just now</span>
+      </div>
+      <div class="kpi-grid">
+        ${kpi('Total Tasks', total, `${done} completed`, 'tone-accent')}
+        ${kpi('Completed', done, total ? `${Math.round((done / total) * 100)}% of all tasks` : '—', 'tone-success')}
+        ${kpi('Overdue', overdue, overdue ? 'needs triage' : 'under control', overdue ? 'tone-danger' : 'tone-success')}
+        ${kpi('Recurring', recurring, 'active circuits')}
+      </div>
+      <div class="chart-grid">
+        <div class="card">
+          <h3>${icon('check')}Completed — last 14 days</h3>
+          ${spark}
+        </div>
+        <div class="card">
+          <h3>${icon('grid')}Lane distribution</h3>
+          <div class="bars">${laneBars || '<span style="color:var(--muted);font-size:0.85rem;">No data yet.</span>'}</div>
+        </div>
+        <div class="card">
+          <h3>${icon('board')}Status overview</h3>
+          <div class="bars">${statusBars || '<span style="color:var(--muted);font-size:0.85rem;">No data yet.</span>'}</div>
+        </div>
+        ${state.bubbles.length ? `<div class="card"><h3>${icon('layers')}Bubbles</h3><div class="bars">${bubbleBars}</div></div>` : ''}
+        <div class="card">
+          <h3>${icon('sparkle')}Efficiency signals</h3>
+          <ul class="stat-list">
+            <li><span>Total estimated effort</span><b>${estimated} min</b></li>
+            <li><span>Average subtasks per task</span><b>${avgSubtasks}</b></li>
+            <li><span>Active bubbles</span><b>${state.bubbles.length}</b></li>
+            <li><span>Archived tasks</span><b>${state.archived.length}</b></li>
+            <li><span>Completion streak</span><b>${state.streak || 0} day${state.streak === 1 ? '' : 's'}</b></li>
+          </ul>
+        </div>
+      </div>`;
+  }
+
+  function renderArchive() {
+    return `
+      <div class="view-head">
+        <div><h2>Archive</h2><p>Cold storage — restore anything, delete forever.</p></div>
+        ${state.archived.length ? `<button class="btn btn-ghost btn-sm" data-action="restore-all" type="button">${icon('restore')}Restore all</button>` : ''}
+      </div>
+      <div class="task-list">
+        ${state.archived.length ? state.archived.map((task) => `
+          <div class="archive-row" data-action="open-task" data-task="${esc(task.id)}" role="button" tabindex="0">
+            <div class="list-main">
+              <h5 class="task-title" style="margin:0;">${esc(task.title)}</h5>
+              <div class="list-meta">
+                <span class="chip" style="border-color:transparent;background:${esc(laneOf(task.laneId).hex)}1c;color:${esc(laneOf(task.laneId).hex)};">${esc(laneOf(task.laneId).label)}</span>
+                <span class="chip">archived ${relTime(task.updatedAt)} ago</span>
+                ${task.completedAt ? `<span class="chip" style="background:var(--success-soft);color:var(--success);border-color:transparent;">done ${relTime(task.completedAt)} ago</span>` : ''}
+              </div>
+            </div>
+            <div class="list-actions" style="opacity:1;">
+              <button class="icon-btn" data-action="restore" data-task="${esc(task.id)}" type="button" aria-label="Restore">${icon('restore')}</button>
+              <button class="icon-btn" data-action="delete-permanent" data-task="${esc(task.id)}" type="button" aria-label="Delete permanently">${icon('trash')}</button>
+            </div>
+          </div>`).join('') : emptyState('archive', 'Archive is empty', 'Completed or parked tasks you archive will land here.')}
+      </div>`;
+  }
+
+  /* ---------- drawer (task editor) ---------- */
+
+  function openDrawer(taskId = null, prefill = {}) {
+    editingId = taskId;
+    const task = taskId ? state.tasks.find((t) => t.id === taskId) : null;
+    updateSelects();
+    if (task) {
+      el.drawerKind.textContent = 'Task';
+      el.drawerTitle.value = task.title;
+      el.drawerDesc.value = task.description;
+      el.drawerLane.value = task.laneId;
+      el.drawerBubble.value = task.bubbleId || '';
+      el.drawerDue.value = task.dueDate || '';
+      el.drawerEstimate.value = task.estimatedMinutes || '';
+      el.drawerRecurrence.value = task.recurrence || 'none';
+      el.drawerTags.value = task.tags.join(', ');
+      setStatusSeg(task.status);
+      renderSubtasks(task);
+      el.drawerMeta.innerHTML = metaLine(task);
+      el.drawerArchive.disabled = false;
+    } else {
+      el.drawerKind.textContent = 'New Task';
+      el.drawerTitle.value = prefill.title || '';
+      el.drawerDesc.value = prefill.description || '';
+      el.drawerLane.value = prefill.laneId || 'do-first';
+      el.drawerBubble.value = prefill.bubbleId || '';
+      el.drawerDue.value = prefill.dueDate || '';
+      el.drawerEstimate.value = prefill.estimatedMinutes || '';
+      el.drawerRecurrence.value = prefill.recurrence || 'none';
+      el.drawerTags.value = (prefill.tags || []).join(', ');
+      setStatusSeg('not-started');
+      el.drawerSubtasks.innerHTML = '';
+      el.drawerMeta.innerHTML = '<span>New tasks save automatically once titled.</span>';
+      el.drawerArchive.disabled = true;
+    }
+    el.drawer.classList.add('open');
+    el.overlay.classList.add('show');
+    setTimeout(() => el.drawerTitle.focus(), 60);
+  }
+
+  function metaLine(task) {
+    return `
+      <span>Created ${new Date(task.createdAt).toLocaleDateString()} · Updated ${relTime(task.updatedAt)} ago</span>
+      ${task.completedAt ? `<span style="color:var(--success);">Completed ${new Date(task.completedAt).toLocaleString()}</span>` : ''}
+      ${task.recurrence !== 'none' ? `<span>Repeats ${esc(task.recurrence)} — a fresh copy is scheduled when completed.</span>` : ''}`;
+  }
+
+  function setStatusSeg(status) {
+    el.drawerStatus.querySelectorAll('button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.status === status);
+    });
+  }
+
+  function currentStatus() {
+    return el.drawerStatus.querySelector('button.active')?.dataset.status || 'not-started';
+  }
+
+  function renderSubtasks(task) {
+    el.drawerSubtasks.innerHTML = task.subtasks.map((sub) => `
+      <div class="subtask-row" data-sub="${esc(sub.id)}">
+        <input type="checkbox" ${sub.completed ? 'checked' : ''} aria-label="Subtask done">
+        <input type="text" value="${esc(sub.title)}" placeholder="Subtask description">
+        <button class="icon-btn" type="button" aria-label="Remove subtask">${icon('x')}</button>
+      </div>`).join('');
+  }
+
+  function collectDrawer() {
+    const existingTask = editingId ? state.tasks.find((t) => t.id === editingId) : null;
+    if (editingId && !existingTask) return null;
+    return {
+      title: el.drawerTitle.value.trim() || 'Untitled task',
+      description: el.drawerDesc.value.trim(),
+      status: currentStatus(),
+      laneId: el.drawerLane.value,
+      bubbleId: el.drawerBubble.value || null,
+      dueDate: el.drawerDue.value || null,
+      estimatedMinutes: el.drawerEstimate.value ? Number(el.drawerEstimate.value) : null,
+      recurrence: el.drawerRecurrence.value,
+      tags: el.drawerTags.value.split(',').map((t) => t.trim()).filter(Boolean),
+      subtasks: [...el.drawerSubtasks.querySelectorAll('.subtask-row')].map((row) => {
+        const id = row.dataset.sub;
+        const existingSub = existingTask ? existingTask.subtasks.find((s) => s.id === id) : null;
+        return {
+          id: id || uid(),
+          title: row.querySelector('input[type="text"]').value.trim(),
+          completed: existingSub ? existingSub.completed : false
+        };
+      }).filter((s) => s.title)
+    };
+  }
+
+  function commitDrawer() {
+    if (!el.drawerTitle.value.trim()) return;
+    const data = collectDrawer();
+    if (!data) return;
+    if (editingId) {
+      updateTask(editingId, data, { silent: true });
+      const task = state.tasks.find((t) => t.id === editingId);
+      if (task) {
+        el.drawerMeta.innerHTML = metaLine(task);
+        setStatusSeg(task.status);
+      }
+      render();
+      return;
+    }
+    const task = createTask(data);
+    editingId = task.id;
+    el.drawerKind.textContent = 'Task';
+    el.drawerArchive.disabled = false;
+    el.drawerMeta.innerHTML = metaLine(task);
+    updateSelects();
+    toast(`“${task.title}” created.`, 'success', { label: 'Undo', run: undo });
+    render();
+  }
+
+  const commitDrawerDebounced = debounce(commitDrawer, 350);
+
+  function closeDrawer() {
+    if (el.drawerTitle.value.trim()) commitDrawer();
+    editingId = null;
+    el.drawer.classList.remove('open');
+    if (!el.palette.classList.contains('show')) el.overlay.classList.remove('show');
+  }
+
+  /* ---------- natural language quick add ---------- */
+
+  const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+  function parseQuickEntry(raw) {
+    const result = { title: '', tags: [], laneId: null, dueDate: null, estimatedMinutes: null, recurrence: 'none', bubbleName: null, notes: [] };
+    let text = ` ${raw.trim()} `;
+
+    text = text.replace(/#([\w-]+)/g, (_, tag) => {
+      result.tags.push(tag.toLowerCase());
+      return ' ';
+    });
+
+    text = text.replace(/@([\w-]+)/g, (_, name) => {
+      result.bubbleName = name;
+      return ' ';
+    });
+
+    text = text.replace(/[~]?\b(\d+)\s*(m|min|mins|minutes|h|hr|hrs|hours)\b/gi, (_, n, unit) => {
+      const num = Number(n);
+      result.estimatedMinutes = /^h/i.test(unit) ? num * 60 : num;
+      return ' ';
+    });
+
+    text = text.replace(/!(high|med|medium|low|1|2|3|4)\b/gi, (_, p) => {
+      const v = p.toLowerCase();
+      if (v === 'high' || v === '1' || v === '2') result.laneId = 'do-first';
+      else if (v === 'med' || v === 'medium' || v === '3') result.laneId = 'schedule';
+      else result.laneId = 'eliminate';
+      return ' ';
+    });
+
+    text = text.replace(/\b(every|each)\s+(day|daily|week|weekly|month|monthly)\b/gi, (_, _2, unit) => {
+      const v = unit.toLowerCase();
+      result.recurrence = v.startsWith('d') ? 'daily' : v.startsWith('w') ? 'weekly' : 'monthly';
+      return ' ';
+    });
+    text = text.replace(/\b(daily|weekly|monthly)\b/gi, (m) => {
+      result.recurrence = m.toLowerCase().replace('ly', '');
+      return ' ';
+    });
+
+    const today = new Date();
+    const setDue = (d) => {
+      d.setHours(12, 0, 0, 0);
+      result.dueDate = d.toISOString().slice(0, 10);
+      return ' ';
+    };
+
+    text = text.replace(/\btoday\b/i, () => setDue(today));
+    if (!result.dueDate) text = text.replace(/\btomorrow\b|\btmrw\b/i, () => setDue(new Date(today.getTime() + 86400000)));
+    if (!result.dueDate) text = text.replace(/\bnext week\b/i, () => setDue(new Date(today.getTime() + 7 * 86400000)));
+    if (!result.dueDate) {
+      text = text.replace(/\b(next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)\b/i, (match, nextFlag, name) => {
+        const target = WEEKDAYS.findIndex((d) => name.toLowerCase().startsWith(d.slice(0, 3)));
+        if (target === -1) return match;
+        const d = new Date(today);
+        let delta = (target - d.getDay() + 7) % 7;
+        if (delta === 0 || nextFlag) delta = delta === 0 ? 7 : delta + (nextFlag && delta <= 0 ? 0 : 0);
+        if (delta === 0) delta = 7;
+        d.setDate(d.getDate() + delta);
+        return setDue(d);
+      });
+    }
+    if (!result.dueDate) {
+      text = text.replace(/\bin (\d+) days?\b/i, (_, n) => setDue(new Date(today.getTime() + Number(n) * 86400000)));
+    }
+    if (!result.dueDate) {
+      text = text.replace(/\b(\d{4}-\d{2}-\d{2})\b/, (m) => setDue(new Date(m + 'T12:00:00')));
+    }
+
+    result.title = text.replace(/\s+/g, ' ').trim();
+    return result;
+  }
+
+  function showQuickHint(parsed) {
+    const bits = [];
+    if (parsed.dueDate) bits.push(`<span class="chip ${parsed.dueDate === todayStr() ? 'due-today' : ''}">${icon('clock')}${fmtDateFull(parsed.dueDate)}</span>`);
+    if (parsed.laneId) {
+      const lane = laneOf(parsed.laneId);
+      bits.push(`<span class="chip" style="border-color:transparent;background:${esc(lane.hex)}1c;color:${esc(lane.hex)};">${esc(lane.label)}</span>`);
+    }
+    if (parsed.estimatedMinutes) bits.push(`<span class="chip">${parsed.estimatedMinutes}m</span>`);
+    if (parsed.recurrence !== 'none') bits.push(`<span class="chip recurrence">${icon('repeat')}${capitalize(parsed.recurrence)}</span>`);
+    parsed.tags.forEach((tag) => bits.push(`<span class="chip tag">#${esc(tag)}</span>`));
+    if (parsed.bubbleName) bits.push(`<span class="chip bubble">Bubble: ${esc(parsed.bubbleName)}</span>`);
+    if (bits.length) {
+      el.quickHint.innerHTML = `<span style="flex:none;">Adds:</span>${bits.join('')}`;
+      el.quickHint.classList.add('show');
+    } else {
+      el.quickHint.classList.remove('show');
+    }
+  }
+
+  function quickAdd() {
+    const raw = el.quickAdd.value.trim();
+    if (!raw) return;
+    const parsed = parseQuickEntry(raw);
+    if (!parsed.title) {
+      toast('Give the task a title.', 'error');
+      return;
+    }
+    let bubbleId = null;
+    if (parsed.bubbleName) {
+      const existing = state.bubbles.find((b) => b.name.toLowerCase() === parsed.bubbleName.toLowerCase());
+      if (existing) {
+        bubbleId = existing.id;
+      } else {
+        const colors = SWATCHES;
+        const bubble = normalizeBubble({ id: uid(), name: parsed.bubbleName, color: colors[state.bubbles.length % colors.length] });
+        state.bubbles.push(bubble);
+        bubbleId = bubble.id;
+      }
+    }
+    const task = createTask({
+      title: capitalize(parsed.title),
+      laneId: parsed.laneId || 'schedule',
+      dueDate: parsed.dueDate,
+      estimatedMinutes: parsed.estimatedMinutes,
+      recurrence: parsed.recurrence,
+      tags: parsed.tags,
+      bubbleId
+    });
+    el.quickAdd.value = '';
+    el.quickHint.classList.remove('show');
+    render();
+    toast(`“${task.title}” added.`, 'success', { label: 'Undo', run: undo });
+  }
+
+  /* ---------- bubbles & lanes ---------- */
+
+  let editingBubbleId = null;
+  let editingLaneId = null;
+
+  function paintSwatches(container, input, color) {
+    container.innerHTML = SWATCHES.map((c) => `<button type="button" class="swatch ${c.toLowerCase() === color.toLowerCase() ? 'active' : ''}" data-color="${c}" style="background:${c};" aria-label="Use ${c}"></button>`).join('');
+    container.querySelectorAll('.swatch').forEach((sw) => {
+      sw.addEventListener('click', () => {
+        input.value = sw.dataset.color;
+        paintSwatches(container, input, sw.dataset.color);
+      });
+    });
+  }
+
+  function openBubbleModal(bubbleId = null) {
+    editingBubbleId = bubbleId;
+    const bubble = bubbleId ? bubbleOf(bubbleId) : null;
+    $id('bubbleModalTitle').textContent = bubble ? 'Edit Bubble' : 'New Bubble';
+    el.bubbleName.value = bubble ? bubble.name : '';
+    el.bubbleColor.value = bubble ? bubble.color : SWATCHES[2];
+    paintSwatches(el.bubbleSwatches, el.bubbleColor, el.bubbleColor.value);
+    el.bubbleModal.classList.add('show');
+    setTimeout(() => el.bubbleName.focus(), 60);
+  }
+
+  function openLaneModal(laneId = null) {
+    editingLaneId = laneId;
+    const lane = laneId ? state.lanes.find((l) => l.id === laneId) : null;
+    $id('laneModalTitle').textContent = lane ? 'Edit Lane' : 'New Lane';
+    el.laneName.value = lane ? lane.label : '';
+    el.laneDescription.value = lane ? lane.description : '';
+    el.laneColor.value = lane ? lane.hex : SWATCHES[1];
+    paintSwatches(el.laneSwatches, el.laneColor, el.laneColor.value);
+    el.laneModal.classList.add('show');
+    setTimeout(() => el.laneName.focus(), 60);
+  }
+
+  function closeModal(node) {
+    node.classList.remove('show');
+  }
+
+  function handleBubbleSubmit(event) {
+    event.preventDefault();
+    const name = el.bubbleName.value.trim();
+    if (!name) return;
+    snapshot();
+    if (editingBubbleId) {
+      const bubble = bubbleOf(editingBubbleId);
+      if (bubble) {
+        bubble.name = name;
+        bubble.color = el.bubbleColor.value;
+      }
+      toast('Bubble updated.', 'success');
+    } else {
+      state.bubbles.push(normalizeBubble({ id: uid(), name, color: el.bubbleColor.value }));
+      toast(`Bubble “${name}” created.`, 'success');
+    }
+    saveState();
+    closeModal(el.bubbleModal);
+    render();
+  }
+
+  function handleLaneSubmit(event) {
+    event.preventDefault();
+    const label = el.laneName.value.trim();
+    if (!label) return;
+    snapshot();
+    if (editingLaneId) {
+      const lane = state.lanes.find((l) => l.id === editingLaneId);
+      if (lane && lane.type === 'custom') {
+        lane.label = label;
+        lane.description = el.laneDescription.value.trim();
+        lane.hex = el.laneColor.value;
+        lane.color = el.laneColor.value;
+        toast('Lane updated.', 'success');
+      }
+    } else {
+      state.lanes.push(normalizeLane({
+        id: uid(),
+        label,
+        description: el.laneDescription.value.trim(),
+        hex: el.laneColor.value,
+        color: el.laneColor.value
+      }));
+      toast(`Lane “${label}” created.`, 'success');
+    }
+    saveState();
+    closeModal(el.laneModal);
+    render();
+  }
+
+  function deleteLane(laneId) {
+    const lane = state.lanes.find((l) => l.id === laneId);
+    if (!lane || lane.type === 'core') return;
+    const count = state.tasks.filter((t) => t.laneId === laneId).length;
+    if (count && !window.confirm(`Move ${count} task${count > 1 ? 's' : ''} from “${lane.label}” to Schedule and delete the lane?`)) return;
+    snapshot();
+    state.tasks.forEach((t) => {
+      if (t.laneId === laneId) t.laneId = 'schedule';
+    });
+    state.lanes = state.lanes.filter((l) => l.id !== laneId);
+    if (ui.laneFilter === laneId) ui.laneFilter = 'all';
+    saveState();
+    render();
+    toast(`Lane “${lane.label}” deleted.`, 'info', { label: 'Undo', run: undo });
+  }
+
+  function deleteBubble(bubbleId) {
+    const bubble = bubbleOf(bubbleId);
+    if (!bubble) return;
+    const count = state.tasks.filter((t) => t.bubbleId === bubbleId).length;
+    if (!window.confirm(`Delete bubble “${bubble.name}”${count ? ` and ungroup ${count} task${count > 1 ? 's' : ''}` : ''}?`)) return;
+    snapshot();
+    state.tasks.forEach((t) => {
+      if (t.bubbleId === bubbleId) t.bubbleId = null;
+    });
+    state.bubbles = state.bubbles.filter((b) => b.id !== bubbleId);
+    if (ui.bubbleFilter === bubbleId) ui.bubbleFilter = 'all';
+    saveState();
+    render();
+    toast(`Bubble “${bubble.name}” deleted.`, 'info', { label: 'Undo', run: undo });
+  }
+
+  /* ---------- command palette ---------- */
+
+  function paletteActions(query) {
+    const actions = [
+      { label: 'New Task', kind: 'Action', icon: 'plus', run: () => { setView(ui.view); openDrawer(); } },
+      { label: 'New Bubble', kind: 'Action', icon: 'layers', run: () => openBubbleModal() },
+      { label: 'New Lane', kind: 'Action', icon: 'board', run: () => openLaneModal() },
+      { label: 'Toggle Theme', kind: 'Action', icon: 'moon', run: toggleTheme },
+      { label: 'Export Data (JSON)', kind: 'Action', icon: 'download', run: exportState },
+      { label: 'Import Data (JSON)', kind: 'Action', icon: 'upload', run: () => el.importFile.click() },
+      { label: 'Undo Last Change', kind: 'Action', icon: 'restore', run: undo }
+    ];
+    const viewActions = [
+      ['dashboard', 'Go to Dashboard', 'gauge'],
+      ['board', 'Go to Board', 'board'],
+      ['planner', 'Go to Planner', 'grid'],
+      ['tasks', 'Go to Tasks', 'inbox'],
+      ['analytics', 'Go to Analytics', 'chart'],
+      ['archive', 'Go to Archive', 'archive']
+    ].map(([view, label, icon]) => ({ label, kind: 'Navigate', icon, run: () => setView(view) }));
+
+    const q = query.toLowerCase();
+    const filter = (items) => q ? items.filter((i) => i.label.toLowerCase().includes(q)) : items;
+    const acts = filter(actions).slice(0, q ? 6 : 4);
+    const navs = filter(viewActions).slice(0, q ? 3 : 3);
+    const taskHits = state.tasks
+      .filter((t) => q ? matchesSearch(t, q) : t.status !== 'completed')
+      .sort((a, b) => {
+        const ra = a.title.toLowerCase().startsWith(q) ? 0 : 1;
+        const rb = b.title.toLowerCase().startsWith(q) ? 0 : 1;
+        return ra - rb || (a.status === 'completed' ? 1 : 0) - (b.status === 'completed' ? 1 : 0);
+      })
+      .slice(0, q ? 8 : 5)
+      .map((t) => ({ label: t.title, kind: laneOf(t.laneId).label, icon: 'inbox', run: () => openDrawer(t.id) }));
+
+    return { acts, navs, taskHits };
+  }
+
+  function renderPalette() {
+    const q = el.paletteInput.value.trim();
+    const { acts, navs, taskHits } = paletteActions(q);
+    paletteItems = [...acts, ...navs, ...taskHits];
+    paletteIndex = clamp(paletteIndex, 0, Math.max(0, paletteItems.length - 1));
+    if (!paletteItems.length) {
+      el.paletteList.innerHTML = `<div class="palette-empty">No matches. Try “new task” or a task name.</div>`;
+      return;
+    }
+    const section = (name, items, offset, kindLabel) => items.length ? `
+      <div class="palette-section">${name}</div>
+      ${items.map((item, i) => `
+        <button class="palette-item ${offset + i === paletteIndex ? 'selected' : ''}" data-pi="${offset + i}" type="button">
+          ${icon(item.icon)}<span>${esc(item.label)}</span>
+          <span class="pi-kind">${esc(item.kind || kindLabel)}</span>
+        </button>`).join('')}` : '';
+    let offset = 0;
+    const actionsHtml = section('Actions', acts, 0);
+    offset += acts.length;
+    const navsHtml = section('Navigate', navs, offset);
+    offset += navs.length;
+    const tasksHtml = section('Tasks', taskHits, offset);
+    el.paletteList.innerHTML = actionsHtml + navsHtml + tasksHtml;
+    el.paletteList.querySelectorAll('[data-pi]').forEach((btn) => {
+      btn.addEventListener('click', () => runPaletteItem(Number(btn.dataset.pi)));
+    });
+  }
+
+  function runPaletteItem(index) {
+    const item = paletteItems[index];
+    if (!item) return;
+    closePalette();
+    item.run();
+  }
+
+  function openPalette() {
+    el.palette.classList.add('show');
+    el.overlay.classList.add('show');
+    el.paletteInput.value = '';
+    paletteIndex = 0;
+    renderPalette();
+    setTimeout(() => el.paletteInput.focus(), 40);
+  }
+
+  function closePalette() {
+    el.palette.classList.remove('show');
+    if (!el.drawer.classList.contains('open')) el.overlay.classList.remove('show');
+  }
+
+  /* ---------- drag & drop ---------- */
+
+  function onDragStart(event) {
+    const handle = event.target.closest('[draggable="true"][data-task]');
+    if (!handle) return;
+    dragTaskId = handle.dataset.task;
+    handle.classList.add('dragging');
+    event.dataTransfer.effectAllowed = 'move';
+    try {
+      event.dataTransfer.setData('text/plain', dragTaskId);
+    } catch { /* older engines */ }
+  }
+
+  function onDragEnd(event) {
+    const handle = event.target.closest('[draggable="true"][data-task]');
+    if (handle) handle.classList.remove('dragging');
+    document.querySelectorAll('.drop-target').forEach((n) => n.classList.remove('drop-target'));
+    dragTaskId = null;
+  }
+
+  function onDragOver(event) {
+    const zone = event.target.closest('[data-drop-lane]');
+    if (!zone || !dragTaskId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.drop-target').forEach((n) => {
+      if (n !== zone) n.classList.remove('drop-target');
+    });
+    zone.classList.add('drop-target');
+  }
+
+  function onDrop(event) {
+    const zone = event.target.closest('[data-drop-lane]');
+    if (!zone || !dragTaskId) return;
+    event.preventDefault();
+    zone.classList.remove('drop-target');
+    const laneId = zone.dataset.dropLane;
+    const card = event.target.closest('[data-task][draggable]');
+    const beforeTaskId = card && card.dataset.task !== dragTaskId ? card.dataset.task : null;
+    moveTask(dragTaskId, laneId, beforeTaskId);
+    dragTaskId = null;
+  }
+
+  /* ---------- import / export ---------- */
+
+  function exportState() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `quantum-task-orchestrator-${todayStr()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast('Export downloaded.', 'success');
+  }
+
+  function importState(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (loadEvent) => {
+      try {
+        const imported = JSON.parse(loadEvent.target.result);
+        const incoming = sanitizeState(imported);
+        if (!incoming.tasks.length && !incoming.bubbles.length && !incoming.lanes.some((l) => l.type === 'custom')) {
+          toast('That file didn’t look like a Quantum export.', 'error');
+          return;
+        }
+        snapshot();
+        state = incoming;
+        saveState();
+        render();
+        toast(`Imported ${incoming.tasks.length} task${incoming.tasks.length === 1 ? '' : 's'}.`, 'success', { label: 'Undo', run: () => {
+          /* snapshot restore handled via full reload of previous state */
+          location.reload();
+        } });
+      } catch (err) {
+        console.error(err);
+        toast('Import failed — invalid JSON.', 'error');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------- view switching ---------- */
+
+  function setView(view) {
+    ui.view = view;
+    if (view === 'board' || view === 'tasks') { /* filters preserved per view */ }
+    render();
+  }
+
+  /* ---------- events ---------- */
+
+  function handleViewAction(event) {
+    const target = event.target;
+    const actionEl = target.closest('[data-action]');
+    if (!actionEl) {
+      const gotoEl = target.closest('[data-goto]');
+      if (gotoEl && event.type === 'click') setView(gotoEl.dataset.goto);
+      return;
+    }
+    const action = actionEl.dataset.action;
+    const taskId = actionEl.dataset.task;
+
+    switch (action) {
+      case 'toggle':
+        event.stopPropagation();
+        toggleCompletion(taskId);
+        if (editingId === taskId) {
+          setStatusSeg(state.tasks.find((t) => t.id === taskId)?.status || 'not-started');
+        }
+        return;
+      case 'open-task':
+        if (event.target.closest('button')) return;
+        openDrawer(taskId);
+        return;
+      case 'edit':
+        event.stopPropagation();
+        openDrawer(taskId);
+        return;
+      case 'archive':
+        event.stopPropagation();
+        archiveTask(taskId);
+        return;
+      case 'delete':
+        event.stopPropagation();
+        deleteTask(taskId);
+        return;
+      case 'restore':
+        event.stopPropagation();
+        restoreTask(taskId);
+        return;
+      case 'delete-permanent':
+        event.stopPropagation();
+        deleteArchived(taskId);
+        return;
+      case 'restore-all':
+        restoreAllArchived();
+        return;
+      case 'new-task':
+        openDrawer();
+        return;
+      case 'add-task-lane':
+        openDrawer(null, { laneId: actionEl.dataset.lane });
+        return;
+      case 'new-bubble':
+        openBubbleModal();
+        return;
+      case 'new-lane':
+        openLaneModal();
+        return;
+      case 'delete-lane':
+        deleteLane(actionEl.dataset.lane);
+        return;
+      case 'filter-bubble':
+        ui.bubbleFilter = actionEl.dataset.bubble;
+        render();
+        return;
+      case 'planner-mode':
+        ui.plannerMode = actionEl.dataset.mode;
+        render();
+        return;
+      default:
+        return;
+    }
+  }
+
+  function handleViewChange(event) {
+    const target = event.target;
+    if (target.id === 'laneFilterSelect') { ui.laneFilter = target.value; render(); return; }
+    if (target.id === 'statusFilterSelect') { ui.statusFilter = target.value; render(); return; }
+    if (target.id === 'sortSelect') { ui.sort = target.value; render(); return; }
+  }
+
+  function bindEvents() {
+    el.nav.addEventListener('click', (event) => {
+      const btn = event.target.closest('.nav-btn');
+      if (btn) setView(btn.dataset.view);
+    });
+
+    el.viewRoot.addEventListener('click', handleViewAction);
+    el.viewRoot.addEventListener('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[role="button"][data-task]')) {
+        event.preventDefault();
+        openDrawer(event.target.dataset.task);
+      }
+    });
+    el.viewRoot.addEventListener('change', handleViewChange);
+
+    el.viewRoot.addEventListener('dragstart', onDragStart);
+    el.viewRoot.addEventListener('dragend', onDragEnd);
+    el.viewRoot.addEventListener('dragover', onDragOver);
+    el.viewRoot.addEventListener('dragleave', (event) => {
+      const zone = event.target.closest('[data-drop-lane]');
+      if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('drop-target');
+    });
+    el.viewRoot.addEventListener('drop', onDrop);
+
+    el.searchInput.addEventListener('input', debounce(() => {
+      ui.search = el.searchInput.value.trim();
+      render();
+    }, 150));
+
+    el.quickAdd.addEventListener('input', debounce(() => showQuickHint(parseQuickEntry(el.quickAdd.value)), 100));
+    el.quickAdd.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        quickAdd();
+      }
+      if (event.key === 'Escape') {
+        el.quickAdd.value = '';
+        el.quickHint.classList.remove('show');
+        el.quickAdd.blur();
+      }
+    });
+    el.quickAddGo.addEventListener('click', quickAdd);
+
+    el.newTaskBtn.addEventListener('click', () => openDrawer());
+    el.paletteBtn.addEventListener('click', openPalette);
+    el.themeBtn.addEventListener('click', toggleTheme);
+    el.exportBtn.addEventListener('click', exportState);
+    el.importBtn.addEventListener('click', () => el.importFile.click());
+    el.importFile.addEventListener('change', importState);
+    el.menuBtn.addEventListener('click', () => {
+      const sidebar = $id('sidebar');
+      sidebar.style.display = sidebar.style.display === 'none' ? '' : 'none';
+    });
+
+    el.overlay.addEventListener('click', () => {
+      if (el.palette.classList.contains('show')) closePalette();
+      else if (el.drawer.classList.contains('open')) closeDrawer();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        el.palette.classList.contains('show') ? closePalette() : openPalette();
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && !typing) {
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (event.key === 'Escape') {
+        if (el.palette.classList.contains('show')) closePalette();
+        else if (el.bubbleModal.classList.contains('show') || el.laneModal.classList.contains('show')) {
+          closeModal(el.bubbleModal);
+          closeModal(el.laneModal);
+        } else if (el.drawer.classList.contains('open')) closeDrawer();
+        return;
+      }
+      if (typing) return;
+      if (event.key === '/') {
+        event.preventDefault();
+        if (el.searchInput.offsetParent) el.searchInput.focus();
+        else openPalette();
+      }
+      if (event.key.toLowerCase() === 'n') {
+        event.preventDefault();
+        openDrawer();
+      }
+      if (event.key.toLowerCase() === 't') toggleTheme();
+      if (event.key === '?') openPalette();
+
+      if (el.palette.classList.contains('show')) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          paletteIndex = clamp(paletteIndex + 1, 0, paletteItems.length - 1);
+          renderPalette();
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          paletteIndex = clamp(paletteIndex - 1, 0, paletteItems.length - 1);
+          renderPalette();
+        }
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          runPaletteItem(paletteIndex);
+        }
+      }
+    });
+
+    el.paletteInput.addEventListener('input', () => {
+      paletteIndex = 0;
+      renderPalette();
+    });
+
+    el.drawer.addEventListener('input', (event) => {
+      if ((event.target === el.drawerTitle || event.target === el.drawerDesc || event.target === el.drawerTags) && editingId) {
+        commitDrawerDebounced();
+      }
+    });
+    el.drawerTitle.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        commitDrawer();
+      }
+    });
+    el.drawer.addEventListener('change', (event) => {
+      if (event.target === el.drawerLane || event.target === el.drawerBubble || event.target === el.drawerDue
+        || event.target === el.drawerEstimate || event.target === el.drawerRecurrence) {
+        commitDrawer();
+        return;
+      }
+      const row = event.target.closest('.subtask-row');
+      if (row && event.target.type === 'checkbox' && editingId) {
+        toggleSubtask(editingId, row.dataset.sub, event.target.checked);
+        render();
+      }
+    });
+    el.drawerStatus.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-status]');
+      if (!btn) return;
+      setStatusSeg(btn.dataset.status);
+      commitDrawer();
+    });
+    el.drawerSubtasks.addEventListener('click', (event) => {
+      const removeBtn = event.target.closest('.subtask-row .icon-btn');
+      if (removeBtn) {
+        removeBtn.closest('.subtask-row').remove();
+        commitDrawer();
+      }
+    });
+    el.drawerAddSub.addEventListener('click', () => {
+      const row = document.createElement('div');
+      row.className = 'subtask-row';
+      row.dataset.sub = '';
+      row.innerHTML = `
+        <input type="checkbox" aria-label="Subtask done">
+        <input type="text" placeholder="Subtask description">
+        <button class="icon-btn" type="button" aria-label="Remove subtask">${icon('x')}</button>`;
+      el.drawerSubtasks.appendChild(row);
+      row.querySelector('input[type="text"]').focus();
+      row.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commitDrawer();
+          el.drawerAddSub.click();
+        }
+      });
+    });
+    el.drawerClose.addEventListener('click', closeDrawer);
+    el.drawerDone.addEventListener('click', closeDrawer);
+    el.drawerArchive.addEventListener('click', () => {
+      if (editingId) {
+        const id = editingId;
+        closeDrawer();
+        archiveTask(id);
+      }
+    });
+    el.drawerDelete.addEventListener('click', () => {
+      if (editingId) {
+        const id = editingId;
+        closeDrawer();
+        deleteTask(id);
+      }
+    });
+
+    el.bubbleForm.addEventListener('submit', handleBubbleSubmit);
+    el.laneForm.addEventListener('submit', handleLaneSubmit);
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal($id(btn.dataset.closeModal)));
+    });
+    [el.bubbleModal, el.laneModal].forEach((modal) => {
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal(modal);
+      });
+    });
+  }
+
+  /* ---------- init ---------- */
+
+  function init() {
+    ids.forEach((id) => { el[id] = $id(id); });
+    initTheme();
+    bindEvents();
+    if (ui.view && !['dashboard', 'board', 'planner', 'tasks', 'analytics', 'archive'].includes(ui.view)) ui.view = 'dashboard';
+    document.querySelectorAll('#nav .nav-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === ui.view);
+    });
+    render();
+    if (loadedFromLegacy) {
+      loadedFromLegacy = false;
+      state.version = '4.0.0';
+      saveState();
+      toast('Data migrated from v3 — everything is in place.', 'info');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
 <!DOCTYPE html><html lang="en"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
