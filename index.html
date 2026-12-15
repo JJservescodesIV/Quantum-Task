@@ -3277,3 +3277,2987 @@
 </script>
 </body>
 </html>
+<!DOCTYPE html><html lang="en"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quantum Task Orchestrator v3.0</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #f0f2ff;
+      --surface-3: #eef1ff;
+      --surface-dark: #1f2437;
+      --surface-dark-2: #262c42;
+      --primary: #5b3ff6;
+      --primary-dark: #3a25b5;
+      --primary-soft: rgba(91, 63, 246, 0.15);
+      --text: #1b1f3b;
+      --text-on-primary: #ffffff;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --border-strong: #cbd5f5;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      --radius-sm: 10px;
+      --radius: 16px;
+      --radius-lg: 28px;
+      --urgent: #f44336;
+      --urgent-soft: rgba(244, 67, 54, 0.12);
+      --delegate: #ff9800;
+      --delegate-soft: rgba(255, 152, 0, 0.12);
+      --schedule: #3f51b5;
+      --schedule-soft: rgba(63, 81, 181, 0.12);
+      --eliminate: #9e9e9e;
+      --eliminate-soft: rgba(158, 158, 158, 0.12);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bubble: #0ea5e9;
+    }
+
+    body.theme-dark {
+      color-scheme: dark;
+      --bg: #111528;
+      --surface: #1b2138;
+      --surface-2: #222a45;
+      --surface-3: #1f2842;
+      --text: #f4f6ff;
+      --muted: #9ca3c7;
+      --border: rgba(148, 163, 209, 0.18);
+      --border-strong: rgba(99, 102, 241, 0.28);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --primary-soft: rgba(91, 63, 246, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top left, rgba(91, 63, 246, 0.08), transparent 55%), radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.08), transparent 50%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 28px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--primary), #7b5df7);
+      color: var(--text-on-primary);
+      font-size: 26px;
+      font-weight: 700;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .logo h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .logo span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+
+    .sidebar-actions {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--primary), #7b5df7);
+      color: var(--text-on-primary);
+      border: none;
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border-color: var(--border);
+    }
+
+    .btn.outline {
+      background: transparent;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .view-nav {
+      display: grid;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 4px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 12px 14px;
+      text-align: left;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+      transform: translateX(4px);
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1px rgba(91, 63, 246, 0.35);
+    }
+
+    .sidebar-footer {
+      margin-top: 24px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .main {
+      padding: 32px 38px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .main-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .main-header h2 {
+      margin: 0;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .main-header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      max-width: 480px;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .search-group {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 320px;
+    }
+
+    .search-group input {
+      width: 100%;
+      padding: 12px 16px 12px 42px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: border 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .search-group input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(91, 63, 246, 0.16);
+    }
+
+    .search-group span {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    select, input[type="date"], input[type="number"] {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 500;
+      min-width: 160px;
+    }
+
+    .quick-add {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .quick-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+      display: grid;
+      gap: 10px;
+    }
+
+    .quick-card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .quick-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(91, 63, 246, 0.12), transparent 55%);
+      pointer-events: none;
+    }
+
+    .kpi-card h4 {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .kpi-card strong {
+      display: block;
+      margin-top: 12px;
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .kpi-card span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .views-container {
+      display: grid;
+      gap: 22px;
+    }
+
+    .view-panel {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 26px;
+      display: none;
+      box-shadow: 0 16px 38px rgba(15, 23, 42, 0.1);
+    }
+
+    .view-panel.active {
+      display: block;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .panel-header h3 {
+      margin: 0;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lanes, .matrix-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .lanes {
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+
+    .lane {
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      padding: 18px;
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 14px;
+      max-height: 100%;
+    }
+
+    .lane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lane-header h4 {
+      margin: 0;
+      font-size: 1.05rem;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .lane-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .lane-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 6px;
+      border-radius: 8px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(91, 63, 246, 0.12);
+      color: var(--primary);
+    }
+
+    .task-card {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+      position: relative;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .task-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    .task-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      border-radius: 4px 0 0 4px;
+      background: var(--primary);
+    }
+
+    .task-card[data-lane="do-first"]::before {
+      background: var(--urgent);
+    }
+
+    .task-card[data-lane="delegate"]::before {
+      background: var(--delegate);
+    }
+
+    .task-card[data-lane="schedule"]::before {
+      background: var(--schedule);
+    }
+
+    .task-card[data-lane="eliminate"]::before {
+      background: var(--eliminate);
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+    }
+
+    .task-header h5 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .chip {
+      background: rgba(91, 63, 246, 0.12);
+      color: var(--primary);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .chip.red {
+      background: var(--urgent-soft);
+      color: var(--urgent);
+    }
+
+    .chip.orange {
+      background: var(--delegate-soft);
+      color: var(--delegate);
+    }
+
+    .chip.blue {
+      background: var(--schedule-soft);
+      color: var(--schedule);
+    }
+
+    .chip.gray {
+      background: var(--eliminate-soft);
+      color: var(--eliminate);
+    }
+
+    .chip.green {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+    }
+
+    .chip.outline {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .task-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .tag {
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(135deg, var(--primary), #7b5df7);
+      transition: width 0.25s ease;
+    }
+
+    .task-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .task-footer .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .task-footer .actions button {
+      border: none;
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .task-footer .actions button:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .matrix-grid {
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+
+    .matrix-cell {
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 14px;
+    }
+
+    .matrix-cell h4 {
+      margin: 0;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bubble-cluster {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .bubble-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+      position: relative;
+    }
+
+    .bubble-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 60%);
+      pointer-events: none;
+    }
+
+    .bubble-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bubble-head h4 {
+      margin: 0;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .bubble-chip {
+      border-radius: 999px;
+      padding: 6px 12px;
+      color: #0ea5e9;
+      background: rgba(14, 165, 233, 0.15);
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    .checklist-group {
+      display: grid;
+      gap: 14px;
+    }
+
+    .checklist-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .subtasks {
+      display: grid;
+      gap: 8px;
+      padding-left: 4px;
+    }
+
+    .subtasks label {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+
+    .timeline {
+      position: relative;
+      padding-left: 22px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 9px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .timeline-item {
+      position: relative;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -21px;
+      top: 18px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3px solid var(--primary);
+    }
+
+    .analytics-grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .chart-card {
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 18px;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      height: 180px;
+      margin-top: 12px;
+    }
+
+    .bar {
+      flex: 1;
+      position: relative;
+      background: var(--primary-soft);
+      border-radius: 10px 10px 4px 4px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: calc(var(--value, 0) * 1%);
+      background: linear-gradient(135deg, var(--primary), #7b5df7);
+      border-radius: 10px 10px 0 0;
+      transition: height 0.35s ease;
+    }
+
+    .bar small {
+      position: absolute;
+      bottom: calc(var(--value, 0) * 1% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .bar label {
+      position: absolute;
+      bottom: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 0.78rem;
+    }
+
+    tr:hover td {
+      background: rgba(91, 63, 246, 0.08);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 24px;
+      color: var(--muted);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .bubble-filter {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .bubble-filter button {
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+      font-weight: 600;
+    }
+
+    .bubble-filter button.active {
+      background: rgba(14, 165, 233, 0.18);
+      color: var(--bubble);
+      border-color: rgba(14, 165, 233, 0.32);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      z-index: 50;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--surface);
+      border-radius: 24px;
+      width: min(720px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 26px 32px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      display: grid;
+      gap: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .modal-close {
+      border: none;
+      background: transparent;
+      font-size: 1.6rem;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 6px;
+      border-radius: 10px;
+    }
+
+    .modal-close:hover {
+      background: rgba(91, 63, 246, 0.12);
+      color: var(--primary);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"], textarea {
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      padding: 11px 14px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      transition: border 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(91, 63, 246, 0.18);
+    }
+
+    .dual-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .subtask-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .subtask-row input {
+      flex: 1;
+    }
+
+    .subtask-row button {
+      border: none;
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: none;
+      z-index: 80;
+      font-weight: 600;
+    }
+
+    .toast.show {
+      display: block;
+      animation: toast-in 0.35s ease;
+    }
+
+    .toast.success {
+      border-color: rgba(34, 197, 94, 0.38);
+    }
+
+    .toast.error {
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: var(--surface-3);
+      color: var(--muted);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+
+    .lane-select {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .badge-ring {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(91, 63, 246, 0.15);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .archive-list {
+      display: grid;
+      gap: 18px;
+    }
+
+    .archive-card {
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .pill.warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+    }
+
+    .pill.danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+    }
+
+    .pill.success {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+    }
+
+    .flex {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .no-tasks {
+      text-align: center;
+      padding: 24px 18px;
+      border-radius: var(--radius);
+      border: 2px dashed var(--border);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sticky-actions {
+      position: sticky;
+      top: 16px;
+      z-index: 10;
+      background: var(--surface);
+      padding-bottom: 12px;
+    }
+
+    @keyframes toast-in {
+      from {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .app {
+        grid-template-columns: 240px 1fr;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 22px 20px;
+      }
+      .main {
+        padding: 26px 20px 36px;
+      }
+      .main-header {
+        flex-direction: column;
+      }
+      .search-group {
+        min-width: 100%;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .modal {
+        padding: 16px;
+      }
+      .modal-content {
+        padding: 22px 20px;
+        border-radius: 20px;
+      }
+      .quick-add {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+<script src="https://puc.poecdn.net/authenticated_preview_page/syncedState.bd4eeeb8e8e02052ee92.js"></script></head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <h1>Quantum Task Orchestrator</h1>
+          <span>v3.0 Productivity Core</span>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button type="button" class="btn ghost" id="exportBtn" aria-label="Export tasks"><span>📤</span>Export</button>
+        <label class="btn ghost" for="importFile"><span>📥</span>Import</label>
+        <input type="file" id="importFile" accept="application/json" hidden="">
+        <button type="button" class="btn ghost" id="themeToggle" aria-label="Toggle theme"><span>🌙</span>Theme</button>
+      </div>
+
+      <nav class="view-nav" aria-label="Task views">
+        <button class="nav-btn active" data-view="stats">📊 Stats</button>
+        <button class="nav-btn" data-view="kanban">📋 Kanban</button>
+        <button class="nav-btn" data-view="matrix">⚡ Matrix</button>
+        <button class="nav-btn" data-view="bubbles">🫧 Bubbles</button>
+        <button class="nav-btn" data-view="checklists">✅ Checklists</button>
+        <button class="nav-btn" data-view="timeline">📅 Timeline</button>
+        <button class="nav-btn" data-view="analytics">📈 Analytics</button>
+        <button class="nav-btn" data-view="archive">📦 Archive</button>
+        <button class="nav-btn" data-view="all">🧾 All Tasks</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn outline" id="addColumnBtn">➕ Column</button>
+        <button type="button" class="btn outline" id="createBubbleBtn">🫧 Create Bubble</button>
+        <button type="button" class="btn primary" id="openTaskModalBtn">➕ Task</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <div>
+          <h2>Mission Control Dashboard</h2>
+          <p>Orchestrate urgent priorities, strategic work, and deep-focus rituals in one quantum-grade workspace.</p>
+        </div>
+        <div class="top-actions">
+          <div class="search-group">
+            <input type="search" id="searchInput" placeholder="Search tasks, tags, bubbles…" aria-label="Search tasks">
+            <span>🔍</span>
+          </div>
+          <select id="sortSelect" aria-label="Sort tasks">
+            <option value="created-desc">Sort by Created ▾</option>
+            <option value="created-asc">Created ↑</option>
+            <option value="due-asc">Due Date ↑</option>
+            <option value="due-desc">Due Date ▾</option>
+            <option value="priority">Priority</option>
+            <option value="progress">Progress</option>
+            <option value="estimate">Estimated Time</option>
+          </select>
+        </div>
+      </header>
+
+      <section class="quick-add">
+        <div class="quick-card">
+          <h3>📝 Daily Tasks</h3>
+          <p>Spin up a recurring daily ritual or habit tracker.</p>
+          <button type="button" class="btn primary" data-quick="daily">Add Daily</button>
+        </div>
+        <div class="quick-card">
+          <h3>🎯 One-Off Tasks</h3>
+          <p>Log a standalone mission with all metadata.</p>
+          <button type="button" class="btn primary" data-quick="single">Add One-Off</button>
+        </div>
+        <div class="quick-card">
+          <h3>🔄 Recurring Tasks</h3>
+          <p>Schedule repeating weekly or monthly ops.</p>
+          <div class="flex">
+            <button type="button" class="btn ghost" data-quick="weekly">Weekly</button>
+            <button type="button" class="btn ghost" data-quick="monthly">Monthly</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="kpi-grid" id="kpiGrid">
+        <!-- Filled by JS -->
+      </section>
+
+      <section class="views-container" id="viewsContainer">
+        <section class="view-panel active" data-view-panel="" data-view="stats" aria-labelledby="statsHeading">
+          <div class="panel-header">
+            <h3 id="statsHeading">📊 Performance Pulse</h3>
+            <div class="flex">
+              <span class="pill" id="activeFilterPill">No filters</span>
+              <span class="pill" id="lastSyncPill">Synced just now</span>
+            </div>
+          </div>
+          <div class="analytics-grid" id="statsHighlights"></div>
+          <div class="panel-header" style="margin-top:28px;">
+            <h3>🧭 Eisenhower Quadrant Load</h3>
+          </div>
+          <div class="matrix-grid" id="quadrantBreakdown"></div>
+          <div class="panel-header" style="margin-top:28px;">
+            <h3>🗓️ Upcoming Deadlines</h3>
+          </div>
+          <div class="timeline" id="statsTimeline"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="kanban" aria-labelledby="kanbanHeading">
+          <div class="panel-header sticky-actions">
+            <h3 id="kanbanHeading">📋 Kanban Command Center</h3>
+            <div class="flex">
+              <select id="laneFilterSelect" aria-label="Filter by lane">
+                <option value="all">All lanes</option>
+              </select>
+              <button type="button" class="btn ghost" id="resetBoardBtn">Reset lanes</button>
+            </div>
+          </div>
+          <div class="lanes" id="kanbanLanes"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="matrix" aria-labelledby="matrixHeading">
+          <div class="panel-header">
+            <h3 id="matrixHeading">⚡ Eisenhower Matrix</h3>
+            <p class="pill">Drag-select priority via lane picker inside each card.</p>
+          </div>
+          <div class="matrix-grid" id="matrixGrid"></div>
+          <div class="panel-header" style="margin-top:28px;">
+            <h3>🧩 Custom Columns</h3>
+          </div>
+          <div class="lanes" id="customLaneGrid"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="bubbles" aria-labelledby="bubbleHeading">
+          <div class="panel-header">
+            <h3 id="bubbleHeading">🫧 Focus Bubbles</h3>
+            <div class="bubble-filter" id="bubbleFilter"></div>
+          </div>
+          <div class="bubble-cluster" id="bubbleCluster"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="checklists" aria-labelledby="checklistHeading">
+          <div class="panel-header">
+            <h3 id="checklistHeading">✅ Subtask Checklists</h3>
+            <p class="pill">Toggle subtasks in-place to update progress.</p>
+          </div>
+          <div class="checklist-group" id="checklistGroup"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="timeline" aria-labelledby="timelineHeading">
+          <div class="panel-header">
+            <h3 id="timelineHeading">📅 Mission Timeline</h3>
+            <select id="timelineRangeSelect" aria-label="Timeline range">
+              <option value="all">All upcoming</option>
+              <option value="7">Next 7 days</option>
+              <option value="30">Next 30 days</option>
+              <option value="overdue">Only overdue</option>
+            </select>
+          </div>
+          <div class="timeline" id="timelineList"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="analytics" aria-labelledby="analyticsHeading">
+          <div class="panel-header">
+            <h3 id="analyticsHeading">📈 Operational Analytics</h3>
+            <div class="flex">
+              <span class="pill" id="analyticsUpdated">Updated just now</span>
+            </div>
+          </div>
+          <div class="analytics-grid" id="analyticsGrid"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="archive" aria-labelledby="archiveHeading">
+          <div class="panel-header">
+            <h3 id="archiveHeading">📦 Task Archive</h3>
+            <button type="button" class="btn ghost" id="restoreAllBtn">Restore all</button>
+          </div>
+          <div class="archive-list" id="archiveList"></div>
+        </section>
+
+        <section class="view-panel" data-view-panel="" data-view="all" aria-labelledby="allTasksHeading">
+          <div class="panel-header">
+            <h3 id="allTasksHeading">🧾 All Tasks Inventory</h3>
+            <div class="flex">
+              <select id="statusFilterSelect" aria-label="Filter by status">
+                <option value="all">Status: All</option>
+                <option value="not-started">Not Started</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+              <select id="bubbleSelectFilter" aria-label="Filter by bubble">
+                <option value="all">Bubble: All</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table aria-describedby="allTasksHeading">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Lane</th>
+                  <th>Bubble</th>
+                  <th>Due</th>
+                  <th>Status</th>
+                  <th>Progress</th>
+                  <th>Estimated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allTasksTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Task Modal -->
+  <div class="modal" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="taskModalTitle">Create Task</h3>
+        <button type="button" class="modal-close" data-close="taskModal" aria-label="Close task modal">✕</button>
+      </div>
+      <form id="taskForm" autocomplete="off">
+        <div class="form-grid">
+          <label>
+            Task Title
+            <input type="text" id="taskTitle" required="" placeholder="Define the mission objective">
+          </label>
+          <label>
+            Description
+            <textarea id="taskDescription" placeholder="Add acceptance criteria, context, or linked resources"></textarea>
+          </label>
+          <div class="dual-grid">
+            <label>
+              Status
+              <select id="taskStatus">
+                <option value="not-started">Not Started</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+            </label>
+            <label>
+              Lane / Priority
+              <select id="taskLane"></select>
+            </label>
+          </div>
+          <div class="dual-grid">
+            <label>
+              Due Date
+              <input type="date" id="taskDueDate">
+            </label>
+            <label>
+              Estimated Time (minutes)
+              <input type="number" id="taskEstimate" min="5" step="5" placeholder="e.g. 25">
+            </label>
+          </div>
+          <div class="dual-grid">
+            <label>
+              Bubble
+              <select id="taskBubble"></select>
+            </label>
+            <label>
+              Recurrence
+              <select id="taskRecurrence">
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Tags (comma separated)
+            <input type="text" id="taskTags" placeholder="strategy, sprint, focus">
+          </label>
+          <label>
+            Subtasks
+            <div class="subtasks" id="subtasksContainer"></div>
+            <button type="button" class="btn ghost" id="addSubtaskBtn">+ Add Subtask</button>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <div class="flex">
+            <span class="pill" id="recurrencePreview">Non-recurring task</span>
+          </div>
+          <div class="flex">
+            <button type="button" class="btn ghost" data-close="taskModal">Cancel</button>
+            <button type="submit" class="btn primary" id="saveTaskBtn">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bubble Modal -->
+  <div class="modal" id="bubbleModal" role="dialog" aria-modal="true" aria-labelledby="bubbleModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="bubbleModalTitle">Create Focus Bubble</h3>
+        <button type="button" class="modal-close" data-close="bubbleModal" aria-label="Close bubble modal">✕</button>
+      </div>
+      <form id="bubbleForm">
+        <div class="form-grid">
+          <label>
+            Bubble Name
+            <input type="text" id="bubbleName" required="" placeholder="e.g. Deep Work, Growth, Clients">
+          </label>
+          <label>
+            Accent Color
+            <input type="color" id="bubbleColor" value="#0ea5e9">
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn ghost" data-close="bubbleModal">Cancel</button>
+          <button type="submit" class="btn primary">Create Bubble</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lane Modal -->
+  <div class="modal" id="laneModal" role="dialog" aria-modal="true" aria-labelledby="laneModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="laneModalTitle">Add Custom Lane</h3>
+        <button type="button" class="modal-close" data-close="laneModal" aria-label="Close lane modal">✕</button>
+      </div>
+      <form id="laneForm">
+        <div class="form-grid">
+          <label>
+            Lane Title
+            <input type="text" id="laneName" required="" placeholder="e.g. Backlog, QA, Someday">
+          </label>
+          <label>
+            Description
+            <input type="text" id="laneDescription" placeholder="Optional context for this lane">
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn ghost" data-close="laneModal">Cancel</button>
+          <button type="submit" class="btn primary">Create Lane</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const storageKey = 'quantum-task-orchestrator-v3';
+      const themeKey = 'quantum-theme-preference';
+      const defaultLanes = [
+        { id: 'do-first', label: '🔴 DO FIRST', type: 'core', quadrant: 'urgent-important', description: 'Critical missions requiring immediate attention.' },
+        { id: 'delegate', label: '🟠 DELEGATE', type: 'core', quadrant: 'urgent-not-important', description: 'Coordinate but hand off responsibility.' },
+        { id: 'schedule', label: '🔵 SCHEDULE', type: 'core', quadrant: 'not-urgent-important', description: 'Strategic work to time-block on your calendar.' },
+        { id: 'eliminate', label: '⚪ ELIMINATE', type: 'core', quadrant: 'not-urgent-not-important', description: 'Low ROI work to automate, drop, or defer.' }
+      ];
+
+      const initialState = {
+        tasks: [],
+        archived: [],
+        bubbles: [],
+        lanes: defaultLanes,
+        lastCompletedDate: null,
+        streak: 0,
+        version: '3.0.1'
+      };
+
+      let state = loadState();
+      let uiState = {
+        activeView: 'stats',
+        sort: 'created-desc',
+        search: '',
+        statusFilter: 'all',
+        bubbleFilter: 'all',
+        laneFilter: 'all',
+        timelineRange: 'all'
+      };
+      let editingTaskId = null;
+
+      const el = {
+        navButtons: document.querySelectorAll('.nav-btn'),
+        viewPanels: document.querySelectorAll('[data-view-panel]'),
+        kpiGrid: document.getElementById('kpiGrid'),
+        statsHighlights: document.getElementById('statsHighlights'),
+        quadrantBreakdown: document.getElementById('quadrantBreakdown'),
+        statsTimeline: document.getElementById('statsTimeline'),
+        kanbanLanes: document.getElementById('kanbanLanes'),
+        laneFilterSelect: document.getElementById('laneFilterSelect'),
+        matrixGrid: document.getElementById('matrixGrid'),
+        customLaneGrid: document.getElementById('customLaneGrid'),
+        bubbleFilter: document.getElementById('bubbleFilter'),
+        bubbleCluster: document.getElementById('bubbleCluster'),
+        checklistGroup: document.getElementById('checklistGroup'),
+        timelineList: document.getElementById('timelineList'),
+        analyticsGrid: document.getElementById('analyticsGrid'),
+        archiveList: document.getElementById('archiveList'),
+        allTasksTable: document.getElementById('allTasksTable'),
+        searchInput: document.getElementById('searchInput'),
+        sortSelect: document.getElementById('sortSelect'),
+        statusFilterSelect: document.getElementById('statusFilterSelect'),
+        bubbleSelectFilter: document.getElementById('bubbleSelectFilter'),
+        timelineRangeSelect: document.getElementById('timelineRangeSelect'),
+        addColumnBtn: document.getElementById('addColumnBtn'),
+        createBubbleBtn: document.getElementById('createBubbleBtn'),
+        openTaskModalBtn: document.getElementById('openTaskModalBtn'),
+        quickButtons: document.querySelectorAll('[data-quick]'),
+        exportBtn: document.getElementById('exportBtn'),
+        importFile: document.getElementById('importFile'),
+        themeToggle: document.getElementById('themeToggle'),
+        resetBoardBtn: document.getElementById('resetBoardBtn'),
+        restoreAllBtn: document.getElementById('restoreAllBtn'),
+        toast: document.getElementById('toast'),
+        taskModal: document.getElementById('taskModal'),
+        taskForm: document.getElementById('taskForm'),
+        taskTitle: document.getElementById('taskTitle'),
+        taskDescription: document.getElementById('taskDescription'),
+        taskStatus: document.getElementById('taskStatus'),
+        taskLane: document.getElementById('taskLane'),
+        taskDueDate: document.getElementById('taskDueDate'),
+        taskEstimate: document.getElementById('taskEstimate'),
+        taskBubble: document.getElementById('taskBubble'),
+        taskRecurrence: document.getElementById('taskRecurrence'),
+        taskTags: document.getElementById('taskTags'),
+        subtasksContainer: document.getElementById('subtasksContainer'),
+        addSubtaskBtn: document.getElementById('addSubtaskBtn'),
+        recurrencePreview: document.getElementById('recurrencePreview'),
+        saveTaskBtn: document.getElementById('saveTaskBtn'),
+        bubbleModal: document.getElementById('bubbleModal'),
+        bubbleForm: document.getElementById('bubbleForm'),
+        bubbleName: document.getElementById('bubbleName'),
+        bubbleColor: document.getElementById('bubbleColor'),
+        laneModal: document.getElementById('laneModal'),
+        laneForm: document.getElementById('laneForm'),
+        laneName: document.getElementById('laneName'),
+        laneDescription: document.getElementById('laneDescription'),
+        analyticsUpdated: document.getElementById('analyticsUpdated'),
+        activeFilterPill: document.getElementById('activeFilterPill'),
+        lastSyncPill: document.getElementById('lastSyncPill')
+      };
+
+      document.addEventListener('DOMContentLoaded', init);
+
+      function init() {
+        applyStoredTheme();
+        bindEvents();
+        ensureDefaultData();
+        renderAll();
+      }
+
+      function loadState() {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return structuredClone(initialState);
+        try {
+          const parsed = JSON.parse(raw);
+          return sanitizeState(parsed);
+        } catch (error) {
+          console.error('Failed to parse state:', error);
+          return structuredClone(initialState);
+        }
+      }
+
+      function sanitizeState(parsed) {
+        const safe = structuredClone(initialState);
+        if (Array.isArray(parsed.tasks)) safe.tasks = parsed.tasks.map(normalizeTask).filter(Boolean);
+        if (Array.isArray(parsed.archived)) safe.archived = parsed.archived.map(normalizeTask).filter(Boolean);
+        if (Array.isArray(parsed.bubbles)) safe.bubbles = parsed.bubbles.map(normalizeBubble).filter(Boolean);
+        if (Array.isArray(parsed.lanes)) {
+          const lanes = parsed.lanes.map(normalizeLane).filter(Boolean);
+          safe.lanes = mergeLanes(lanes);
+        }
+        if (parsed.lastCompletedDate && typeof parsed.lastCompletedDate === 'string') safe.lastCompletedDate = parsed.lastCompletedDate;
+        if (typeof parsed.streak === 'number') safe.streak = parsed.streak;
+        return safe;
+      }
+
+      function normalizeTask(task) {
+        if (!task || typeof task !== 'object') return null;
+        return {
+          id: typeof task.id === 'string' ? task.id : generateId(),
+          title: String(task.title ?? 'Untitled Task'),
+          description: String(task.description ?? ''),
+          status: ['not-started', 'in-progress', 'completed'].includes(task.status) ? task.status : 'not-started',
+          laneId: typeof task.laneId === 'string' ? task.laneId : 'do-first',
+          dueDate: task.dueDate || null,
+          estimatedMinutes: Number.isFinite(task.estimatedMinutes) ? Number(task.estimatedMinutes) : null,
+          bubbleId: typeof task.bubbleId === 'string' ? task.bubbleId : null,
+          recurrence: ['none', 'daily', 'weekly', 'monthly'].includes(task.recurrence) ? task.recurrence : 'none',
+          tags: Array.isArray(task.tags) ? task.tags.map(tag => String(tag)) : [],
+          subtasks: Array.isArray(task.subtasks) ? task.subtasks.map(normalizeSubtask).filter(Boolean) : [],
+          createdAt: task.createdAt || new Date().toISOString(),
+          updatedAt: task.updatedAt || task.createdAt || new Date().toISOString(),
+          completedAt: task.completedAt || null
+        };
+      }
+
+      function normalizeSubtask(subtask) {
+        if (!subtask || typeof subtask !== 'object') return null;
+        return {
+          id: typeof subtask.id === 'string' ? subtask.id : generateId(),
+          title: String(subtask.title ?? ''),
+          completed: Boolean(subtask.completed)
+        };
+      }
+
+      function normalizeBubble(bubble) {
+        if (!bubble || typeof bubble !== 'object') return null;
+        return {
+          id: typeof bubble.id === 'string' ? bubble.id : generateId(),
+          name: String(bubble.name ?? 'Unnamed Bubble'),
+          color: typeof bubble.color === 'string' ? bubble.color : '#0ea5e9',
+          createdAt: bubble.createdAt || new Date().toISOString()
+        };
+      }
+
+      function normalizeLane(lane) {
+        if (!lane || typeof lane !== 'object') return null;
+        const baseLane = defaultLanes.find(def => def.id === lane.id);
+        if (baseLane) return structuredClone(baseLane);
+        return {
+          id: typeof lane.id === 'string' ? lane.id : generateId(),
+          label: String(lane.label ?? 'Custom Lane'),
+          type: lane.type === 'core' ? 'core' : 'custom',
+          quadrant: lane.quadrant || null,
+          description: String(lane.description ?? '')
+        };
+      }
+
+      function mergeLanes(lanes) {
+        const coreIds = new Set(defaultLanes.map(lane => lane.id));
+        const customLanes = lanes.filter(lane => !coreIds.has(lane.id));
+        return [...structuredClone(defaultLanes), ...customLanes];
+      }
+
+      function ensureDefaultData() {
+        if (!state.lanes || !state.lanes.length) {
+          state.lanes = structuredClone(defaultLanes);
+        } else {
+          state.lanes = mergeLanes(state.lanes.map(normalizeLane));
+        }
+        saveState();
+      }
+
+      function saveState() {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+      }
+
+      function bindEvents() {
+        el.navButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            setActiveView(btn.dataset.view);
+          });
+        });
+
+        el.searchInput.addEventListener('input', debounce(event => {
+          uiState.search = event.target.value.trim().toLowerCase();
+          renderAll();
+        }, 140));
+
+        el.sortSelect.addEventListener('change', event => {
+          uiState.sort = event.target.value;
+          renderAll();
+        });
+
+        el.statusFilterSelect.addEventListener('change', event => {
+          uiState.statusFilter = event.target.value;
+          renderAll();
+        });
+
+        el.bubbleSelectFilter.addEventListener('change', event => {
+          uiState.bubbleFilter = event.target.value;
+          renderAll();
+        });
+
+        el.timelineRangeSelect.addEventListener('change', event => {
+          uiState.timelineRange = event.target.value;
+          renderTimeline();
+        });
+
+        el.laneFilterSelect.addEventListener('change', event => {
+          uiState.laneFilter = event.target.value;
+          renderKanban();
+        });
+
+        el.quickButtons.forEach(button => {
+          button.addEventListener('click', () => {
+            const mode = button.dataset.quick;
+            openTaskModal({ mode });
+          });
+        });
+
+        el.openTaskModalBtn.addEventListener('click', () => openTaskModal());
+        el.addColumnBtn.addEventListener('click', () => openModal(el.laneModal));
+        el.createBubbleBtn.addEventListener('click', () => openModal(el.bubbleModal));
+        el.resetBoardBtn.addEventListener('click', resetLanes);
+        el.restoreAllBtn.addEventListener('click', restoreAllArchived);
+        el.addSubtaskBtn.addEventListener('click', () => addSubtaskRow());
+
+        el.taskForm.addEventListener('submit', handleTaskSubmit);
+        el.bubbleForm.addEventListener('submit', handleBubbleSubmit);
+        el.laneForm.addEventListener('submit', handleLaneSubmit);
+
+        el.taskRecurrence.addEventListener('change', updateRecurrencePreview);
+
+        document.querySelectorAll('.modal-close').forEach(button => {
+          button.addEventListener('click', () => closeModal(button.dataset.close));
+        });
+
+        document.querySelectorAll('.modal').forEach(modal => {
+          modal.addEventListener('click', event => {
+            if (event.target === modal) closeModal(modal.id);
+          });
+        });
+
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            closeModal('taskModal');
+            closeModal('bubbleModal');
+            closeModal('laneModal');
+          }
+        });
+
+        el.exportBtn.addEventListener('click', exportState);
+        el.importFile.addEventListener('change', importState);
+        el.themeToggle.addEventListener('click', toggleTheme);
+
+        el.kanbanLanes.addEventListener('click', handleBoardAction);
+        el.matrixGrid.addEventListener('click', handleBoardAction);
+        el.customLaneGrid.addEventListener('click', handleBoardAction);
+        el.bubbleCluster.addEventListener('click', handleBoardAction);
+        el.checklistGroup.addEventListener('change', handleChecklistToggle);
+        el.timelineList.addEventListener('click', handleBoardAction);
+        el.archiveList.addEventListener('click', handleArchiveAction);
+        el.allTasksTable.addEventListener('click', handleTableAction);
+      }
+
+      function setActiveView(view) {
+        uiState.activeView = view;
+        el.navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+        el.viewPanels.forEach(panel => {
+          panel.classList.toggle('active', panel.dataset.view === view);
+        });
+        renderAll();
+      }
+
+      function renderAll() {
+        updateFilterPill();
+        renderKPIs();
+        renderStats();
+        renderKanban();
+        renderMatrix();
+        renderCustomLaneSection();
+        renderBubbleFilter();
+        renderBubbles();
+        renderChecklists();
+        renderTimeline();
+        renderAnalytics();
+        renderArchive();
+        renderAllTasks();
+        updateSelectOptions();
+        el.lastSyncPill.textContent = `Synced ${formatRelativeTime(new Date().toISOString())}`;
+      }
+
+      function renderKPIs() {
+        const { tasks, archived, streak } = state;
+        const total = tasks.length;
+        const completed = tasks.filter(task => task.status === 'completed').length;
+        const productivity = total ? Math.round((completed / total) * 100) : 0;
+        const activeBubbles = state.bubbles.length;
+        const overdue = tasks.filter(task => isOverdue(task)).length;
+        const upcoming = tasks.filter(task => isUpcoming(task, 7)).length;
+        const runningRecurring = tasks.filter(task => task.recurrence !== 'none').length;
+        const totalEstimated = tasks.reduce((sum, task) => sum + (task.estimatedMinutes || 0), 0);
+
+        const kpiData = [
+          { label: 'Total Tasks', value: total, detail: `${completed} completed`, icon: '🧮' },
+          { label: 'Productivity', value: `${productivity}%`, detail: `${runningRecurring} repeating`, icon: '⚙️' },
+          { label: 'Day Streak', value: streak || 0, detail: 'consecutive completion days', icon: '🔥' },
+          { label: 'Active Bubbles', value: activeBubbles, detail: `${upcoming} due soon`, icon: '🫧' },
+          { label: 'Overdue Tasks', value: overdue, detail: 'needs attention', icon: '⏰' },
+          { label: 'Focus Time', value: `${totalEstimated} min`, detail: 'estimated workload', icon: '⏳' }
+        ];
+
+        el.kpiGrid.innerHTML = kpiData.map(kpi => `
+          <article class="kpi-card">
+            <h4>${kpi.icon} ${kpi.label}</h4>
+            <strong>${kpi.value}</strong>
+            <span>${kpi.detail}</span>
+          </article>
+        `).join('');
+      }
+
+      function renderStats() {
+        renderStatsHighlights();
+        renderQuadrantBreakdown();
+        renderStatsTimeline();
+      }
+
+      function renderStatsHighlights() {
+        const now = new Date();
+        const tasks = getFilteredTasks();
+        const completedToday = tasks.filter(task => task.completedAt && isSameDay(task.completedAt, now.toISOString())).length;
+        const dueToday = tasks.filter(task => task.dueDate && isSameDay(task.dueDate, now.toISOString())).length;
+        const highFocus = tasks.filter(task => task.laneId === 'do-first' || task.laneId === 'schedule').length;
+        const subtaskCount = tasks.reduce((sum, task) => sum + task.subtasks.length, 0);
+        const inProgress = tasks.filter(task => task.status === 'in-progress').length;
+        const backlog = tasks.filter(task => task.status === 'not-started').length;
+
+        const highlights = [
+          { title: 'Momentum Today', value: completedToday, footnote: 'Tasks completed in the last 24h', icon: '🚀' },
+          { title: 'Deadlines Today', value: dueToday, footnote: 'Due before midnight', icon: '📌' },
+          { title: 'Deep Focus Load', value: highFocus, footnote: 'Tasks in DO FIRST or SCHEDULE', icon: '🧠' },
+          { title: 'Subtask Density', value: subtaskCount, footnote: 'Total subtasks across active tasks', icon: '🧩' },
+          { title: 'Work-in-Progress', value: inProgress, footnote: 'Currently in-flight', icon: '⚙️' },
+          { title: 'Backlog Health', value: backlog, footnote: 'Not yet started', icon: '📥' }
+        ];
+
+        el.statsHighlights.innerHTML = highlights.map(card => `
+          <article class="chart-card">
+            <h4>${card.icon} ${card.title}</h4>
+            <strong style="font-size:2rem;">${card.value}</strong>
+            <p style="margin:6px 0 0; color:var(--muted);">${card.footnote}</p>
+          </article>
+        `).join('');
+      }
+
+      function renderQuadrantBreakdown() {
+        const quadrantData = defaultLanes.map(lane => {
+          const tasks = state.tasks.filter(task => task.laneId === lane.id);
+          const completed = tasks.filter(task => task.status === 'completed').length;
+          const progress = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
+          return {
+            lane,
+            total: tasks.length,
+            completed,
+            progress,
+            overdue: tasks.filter(task => isOverdue(task)).length
+          };
+        });
+
+        el.quadrantBreakdown.innerHTML = quadrantData.map(({ lane, total, completed, progress, overdue }) => `
+          <div class="matrix-cell">
+            <h4>${lane.label}</h4>
+            <div class="flex">
+              <span class="pill"><strong>${total}</strong> total</span>
+              <span class="pill success">${completed} done</span>
+              <span class="pill ${overdue ? 'danger' : 'outline'}">${overdue} overdue</span>
+            </div>
+            <div>
+              <p style="margin:0;color:var(--muted);">${lane.description}</p>
+            </div>
+            <div class="progress-bar">
+              <span style="width:${progress}%;"></span>
+            </div>
+            <small style="color:var(--muted);">Completion ${progress}%</small>
+          </div>
+        `).join('');
+      }
+
+      function renderStatsTimeline() {
+        const tasks = state.tasks
+          .filter(task => task.dueDate)
+          .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+          .slice(0, 6);
+
+        if (!tasks.length) {
+          el.statsTimeline.innerHTML = `<div class="empty-state">No upcoming deadlines detected.</div>`;
+          return;
+        }
+
+        el.statsTimeline.innerHTML = tasks.map(task => `
+          <div class="timeline-item">
+            <h4 style="margin:0;">${task.title}</h4>
+            <div class="task-meta">
+              <span class="chip ${chipColorForLane(task.laneId)}">${laneLabel(task.laneId)}</span>
+              <span class="pill ${isOverdue(task) ? 'danger' : 'outline'}">${formatDate(task.dueDate)} (${formatRelativeTime(task.dueDate)})</span>
+            </div>
+            <p style="margin:8px 0 0;color:var(--muted);">${task.description || 'No additional context provided.'}</p>
+          </div>
+        `).join('');
+      }
+
+      function renderKanban() {
+        const lanes = state.lanes;
+        const tasks = getFilteredTasks();
+        el.laneFilterSelect.innerHTML = `<option value="all">All lanes</option>` + lanes.map(lane => `<option value="${lane.id}">${lane.label}</option>`).join('');
+        el.kanbanLanes.innerHTML = lanes.map(lane => {
+          const laneTasks = tasks.filter(task => task.laneId === lane.id).filter(task => uiState.laneFilter === 'all' || task.laneId === uiState.laneFilter);
+          return `
+            <section class="lane" data-lane="${lane.id}">
+              <div class="lane-header">
+                <h4><span class="badge-ring">${laneTasks.length}</span>${lane.label}</h4>
+                <div class="lane-actions">
+                  ${lane.type === 'custom' ? `<button class="icon-btn" data-action="delete-lane" data-lane="${lane.id}" aria-label="Remove lane">🗑️</button>` : ''}
+                  <button class="icon-btn" data-action="add-task" data-lane="${lane.id}" aria-label="Add task to lane">➕</button>
+                </div>
+              </div>
+              <p class="lane-meta">${lane.description || (lane.type === 'core' ? 'Core quadrant lane' : 'Custom workflow lane')}</p>
+              <div class="lane-body">
+                ${laneTasks.length ? laneTasks.map(renderTaskCard).join('') : `<div class="no-tasks">No tasks assigned.</div>`}
+              </div>
+            </section>
+          `;
+        }).join('');
+      }
+
+      function renderMatrix() {
+        const tasks = getFilteredTasks();
+        el.matrixGrid.innerHTML = defaultLanes.map(lane => {
+          const laneTasks = tasks.filter(task => task.laneId === lane.id);
+          return `
+            <section class="matrix-cell" data-lane="${lane.id}">
+              <h4>${lane.label}</h4>
+              <p style="margin:4px 0 12px;color:var(--muted);">${lane.description}</p>
+              ${laneTasks.length ? laneTasks.map(renderTaskCard).join('') : `<div class="no-tasks">No tasks in this quadrant.</div>`}
+            </section>
+          `;
+        }).join('');
+      }
+
+      function renderCustomLaneSection() {
+        const tasks = getFilteredTasks();
+        const customLanes = state.lanes.filter(lane => lane.type === 'custom');
+        if (!customLanes.length) {
+          el.customLaneGrid.innerHTML = `<div class="empty-state">You have no custom lanes yet. Use "Add Custom Lane" to tailor your workflow.</div>`;
+          return;
+        }
+        el.customLaneGrid.innerHTML = customLanes.map(lane => {
+          const laneTasks = tasks.filter(task => task.laneId === lane.id);
+          return `
+            <section class="lane" data-lane="${lane.id}">
+              <div class="lane-header">
+                <h4>${lane.label}</h4>
+                <div class="lane-actions">
+                  <button class="icon-btn" data-action="delete-lane" data-lane="${lane.id}" aria-label="Delete custom lane">🗑️</button>
+                  <button class="icon-btn" data-action="add-task" data-lane="${lane.id}" aria-label="Add task to lane">➕</button>
+                </div>
+              </div>
+              <p class="lane-meta">${lane.description || 'Custom column'}</p>
+              ${laneTasks.length ? laneTasks.map(renderTaskCard).join('') : `<div class="no-tasks">No tasks here yet.</div>`}
+            </section>
+          `;
+        }).join('');
+      }
+
+      function renderBubbleFilter() {
+        const { bubbles } = state;
+        const buttons = [
+          `<button type="button" class="${uiState.bubbleFilter === 'all' ? 'active' : ''}" data-bubble="all">All bubbles</button>`,
+          `<button type="button" class="${uiState.bubbleFilter === 'none' ? 'active' : ''}" data-bubble="none">No bubble</button>`
+        ];
+        bubbles.forEach(bubble => {
+          buttons.push(`<button type="button" class="${uiState.bubbleFilter === bubble.id ? 'active' : ''}" data-bubble="${bubble.id}">${bubble.name}</button>`);
+        });
+        el.bubbleFilter.innerHTML = buttons.join('');
+        el.bubbleFilter.querySelectorAll('button').forEach(button => {
+          button.addEventListener('click', () => {
+            uiState.bubbleFilter = button.dataset.bubble;
+            renderAll();
+          });
+        });
+      }
+
+      function renderBubbles() {
+        const bubbles = state.bubbles;
+        const tasks = getFilteredTasks();
+        if (!bubbles.length && !tasks.some(task => !task.bubbleId)) {
+          el.bubbleCluster.innerHTML = `<div class="empty-state">Create a bubble to group tasks by focus themes.</div>`;
+          return;
+        }
+
+        const bubbleCards = bubbles.map(bubble => {
+          const bubbleTasks = tasks.filter(task => task.bubbleId === bubble.id);
+          const completed = bubbleTasks.filter(task => task.status === 'completed').length;
+          const progress = bubbleTasks.length ? Math.round((completed / bubbleTasks.length) * 100) : 0;
+          return `
+            <article class="bubble-card" data-bubble="${bubble.id}">
+              <div class="bubble-head">
+                <h4><span class="bubble-chip" style="background:${hexToRGBA(bubble.color, 0.18)};color:${bubble.color};">${bubble.name}</span></h4>
+                <div class="lane-actions">
+                  <button class="icon-btn" data-action="edit-bubble" data-bubble="${bubble.id}" aria-label="Edit bubble">✏️</button>
+                  <button class="icon-btn" data-action="delete-bubble" data-bubble="${bubble.id}" aria-label="Delete bubble">🗑️</button>
+                </div>
+              </div>
+              <p class="lane-meta">${bubbleTasks.length} tasks · ${completed} completed</p>
+              <div class="progress-bar">
+                <span style="width:${progress}%; background:${bubble.color};"></span>
+              </div>
+              <small style="color:var(--muted);">Progress ${progress}%</small>
+              <div class="bubble-tasks">
+                ${bubbleTasks.length ? bubbleTasks.map(renderTaskCard).join('') : `<div class="no-tasks">No tasks assigned to this bubble yet.</div>`}
+              </div>
+            </article>
+          `;
+        });
+
+        const noBubbleTasks = tasks.filter(task => !task.bubbleId);
+        if (noBubbleTasks.length) {
+          bubbleCards.push(`
+            <article class="bubble-card" data-bubble="none">
+              <div class="bubble-head">
+                <h4><span class="bubble-chip" style="background:rgba(148, 163, 209, 0.18);color:var(--muted);">Unassigned</span></h4>
+                <button class="icon-btn" data-action="assign-bubble" data-bubble="none" aria-label="Assign bubble">🫧</button>
+              </div>
+              <p class="lane-meta">${noBubbleTasks.length} tasks without a bubble</p>
+              <div class="bubble-tasks">
+                ${noBubbleTasks.map(renderTaskCard).join('')}
+              </div>
+            </article>
+          `);
+        }
+
+        el.bubbleCluster.innerHTML = bubbleCards.join('');
+      }
+
+      function renderChecklists() {
+        const tasks = getFilteredTasks().filter(task => task.subtasks.length);
+        if (!tasks.length) {
+          el.checklistGroup.innerHTML = `<div class="empty-state">No subtasks to display—add subtasks inside any task to build checklists.</div>`;
+          return;
+        }
+        el.checklistGroup.innerHTML = tasks.map(task => `
+          <article class="checklist-item" data-task="${task.id}">
+            <div class="task-header">
+              <h4 style="margin:0;">${task.title}</h4>
+              <span class="chip ${chipColorForLane(task.laneId)}">${laneLabel(task.laneId)}</span>
+            </div>
+            <div class="subtasks">
+              ${task.subtasks.map(subtask => `
+                <label>
+                  <input type="checkbox" data-action="toggle-subtask" data-task="${task.id}" data-subtask="${subtask.id}" ${subtask.completed ? 'checked' : ''} />
+                  <span>${subtask.title}</span>
+                </label>
+              `).join('')}
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function renderTimeline() {
+        const tasks = getFilteredTasks()
+          .filter(task => task.dueDate)
+          .filter(task => filterTimeline(task))
+          .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+        if (!tasks.length) {
+          el.timelineList.innerHTML = `<div class="empty-state">No missions within this timeline segment.</div>`;
+          return;
+        }
+
+        el.timelineList.innerHTML = tasks.map(task => `
+          <div class="timeline-item" data-task="${task.id}">
+            <div class="task-header">
+              <h4 style="margin:0;">${task.title}</h4>
+              <div class="flex">
+                <span class="chip ${chipColorForLane(task.laneId)}">${laneLabel(task.laneId)}</span>
+                <span class="pill ${isOverdue(task) ? 'danger' : 'outline'}">${formatDate(task.dueDate)} · ${formatRelativeTime(task.dueDate)}</span>
+              </div>
+            </div>
+            <p style="margin:8px 0 12px;color:var(--muted);">${task.description || 'No description provided.'}</p>
+            <div class="task-footer">
+              <div class="flex">
+                ${task.tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+              </div>
+              <div class="actions">
+                <button data-action="complete" data-task="${task.id}">✅ Complete</button>
+                <button data-action="edit" data-task="${task.id}">✏️ Edit</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderAnalytics() {
+        const tasks = state.tasks;
+        const total = tasks.length || 1;
+        const byLane = defaultLanes.map(lane => ({
+          label: lane.label,
+          count: tasks.filter(task => task.laneId === lane.id).length
+        }));
+        const statusCounts = ['not-started', 'in-progress', 'completed'].map(status => ({
+          status,
+          count: tasks.filter(task => task.status === status).length
+        }));
+        const recurring = tasks.filter(task => task.recurrence !== 'none').length;
+        const estimated = tasks.reduce((sum, task) => sum + (task.estimatedMinutes || 0), 0);
+        const avgSubtasks = tasks.length ? (tasks.reduce((sum, task) => sum + task.subtasks.length, 0) / tasks.length).toFixed(1) : 0;
+
+        el.analyticsGrid.innerHTML = `
+          <article class="chart-card">
+            <h4>Quadrant Distribution</h4>
+            <div class="bar-chart">
+              ${byLane.map(item => `
+                <div class="bar" style="--value:${Math.round((item.count / total) * 100)};">
+                  <span></span>
+                  <small>${item.count}</small>
+                  <label>${item.label}</label>
+                </div>
+              `).join('')}
+            </div>
+          </article>
+          <article class="chart-card">
+            <h4>Status Overview</h4>
+            <div class="bar-chart">
+              ${statusCounts.map(item => `
+                <div class="bar" style="--value:${Math.round((item.count / total) * 100)};">
+                  <span style="background:${statusColor(item.status)};"></span>
+                  <small>${item.count}</small>
+                  <label>${statusLabel(item.status)}</label>
+                </div>
+              `).join('')}
+            </div>
+          </article>
+          <article class="chart-card">
+            <h4>Efficiency Signals</h4>
+            <ul style="list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px;">
+              <li><strong>Recurring circuits:</strong> ${recurring}</li>
+              <li><strong>Total estimated energy:</strong> ${estimated} minutes</li>
+              <li><strong>Average subtasks:</strong> ${avgSubtasks}</li>
+              <li><strong>Active bubbles:</strong> ${state.bubbles.length}</li>
+            </ul>
+          </article>
+        `;
+        el.analyticsUpdated.textContent = `Updated ${formatRelativeTime(new Date().toISOString())}`;
+      }
+
+      function renderArchive() {
+        const archived = state.archived;
+        if (!archived.length) {
+          el.archiveList.innerHTML = `<div class="empty-state">Archive is empty—completed tasks stay active inside their lanes by default.</div>`;
+          return;
+        }
+        el.archiveList.innerHTML = archived.map(task => `
+          <article class="archive-card" data-task="${task.id}">
+            <div class="task-header">
+              <h4 style="margin:0;">${task.title}</h4>
+              <span class="chip ${chipColorForLane(task.laneId)}">${laneLabel(task.laneId)}</span>
+            </div>
+            <p style="margin:6px 0;color:var(--muted);">${task.description || 'No description provided.'}</p>
+            <div class="flex">
+              <span class="pill">Archived ${formatRelativeTime(task.updatedAt || task.createdAt)}</span>
+              ${task.completedAt ? `<span class="pill success">Completed ${formatRelativeTime(task.completedAt)}</span>` : ''}
+            </div>
+            <div class="task-footer">
+              <div class="actions">
+                <button data-action="restore" data-task="${task.id}">🔄 Restore</button>
+                <button data-action="delete-permanent" data-task="${task.id}">🗑️ Delete</button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function renderAllTasks() {
+        const tasks = getFilteredTasks().sort(sortComparator(uiState.sort));
+        if (!tasks.length) {
+          el.allTasksTable.innerHTML = `<tr><td colspan="8" class="empty-state">No tasks match the current filters.</td></tr>`;
+          return;
+        }
+        el.allTasksTable.innerHTML = tasks.map(task => {
+          const progress = computeProgress(task);
+          return `
+            <tr data-task="${task.id}">
+              <td>${task.title}</td>
+              <td>${laneLabel(task.laneId)}</td>
+              <td>${bubbleLabel(task.bubbleId)}</td>
+              <td>${task.dueDate ? formatDate(task.dueDate) : '—'}</td>
+              <td>${statusLabel(task.status)}</td>
+              <td>${Math.round(progress * 100)}%</td>
+              <td>${task.estimatedMinutes || '—'}</td>
+              <td>
+                <div class="actions">
+                  <button data-action="complete" data-task="${task.id}">✅</button>
+                  <button data-action="edit" data-task="${task.id}">✏️</button>
+                  <button data-action="archive" data-task="${task.id}">📦</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderTaskCard(task) {
+        const progress = computeProgress(task);
+        const lane = state.lanes.find(lane => lane.id === task.laneId) || defaultLanes[0];
+        const dueLabel = task.dueDate ? `${formatDate(task.dueDate)} · ${formatRelativeTime(task.dueDate)}` : 'No due date';
+        const overdue = isOverdue(task);
+
+        return `
+          <article class="task-card" data-task="${task.id}" data-lane="${task.laneId}">
+            <div class="task-header">
+              <h5>${task.title}</h5>
+              <div class="lane-meta">
+                <span class="chip ${chipColorForLane(task.laneId)}">${lane.label}</span>
+              </div>
+            </div>
+            <p style="margin:0;color:var(--muted);">${task.description || 'No description added.'}</p>
+            <div class="task-meta">
+              <span class="pill ${overdue ? 'danger' : 'outline'}">${dueLabel}</span>
+              ${task.estimatedMinutes ? `<span class="pill">⏳ ${task.estimatedMinutes} min</span>` : ''}
+              ${task.recurrence !== 'none' ? `<span class="pill warning">🔄 ${capitalize(task.recurrence)}</span>` : ''}
+              ${task.bubbleId ? `<span class="pill" style="background:${bubbleColor(task.bubbleId, 0.16)};color:${bubbleColor(task.bubbleId, 1)};">🫧 ${bubbleLabel(task.bubbleId)}</span>` : ''}
+            </div>
+            <div class="progress-bar"><span style="width:${Math.round(progress * 100)}%;"></span></div>
+            ${task.tags.length ? `<div class="task-tags">${task.tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}</div>` : ''}
+            <div class="task-footer">
+              <div class="actions">
+                <button data-action="complete" data-task="${task.id}">${task.status === 'completed' ? '✅ Undo' : '✅ Complete'}</button>
+                <button data-action="edit" data-task="${task.id}">✏️ Edit</button>
+                <button data-action="archive" data-task="${task.id}">📦 Archive</button>
+                <button data-action="delete" data-task="${task.id}">🗑️ Delete</button>
+              </div>
+              <select class="lane-select" data-action="move" data-task="${task.id}">
+                ${state.lanes.map(lane => `<option value="${lane.id}" ${lane.id === task.laneId ? 'selected' : ''}>↗ ${lane.label}</option>`).join('')}
+              </select>
+            </div>
+          </article>
+        `;
+      }
+
+      function computeProgress(task) {
+        if (task.subtasks.length) {
+          const completed = task.subtasks.filter(subtask => subtask.completed).length;
+          return completed / task.subtasks.length;
+        }
+        return task.status === 'completed' ? 1 : task.status === 'in-progress' ? 0.5 : 0;
+      }
+
+      function handleBoardAction(event) {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const action = button.dataset.action;
+        const taskId = button.dataset.task;
+        if (taskId) {
+          if (action === 'complete') toggleCompletion(taskId);
+          if (action === 'edit') openTaskModal({ taskId });
+          if (action === 'archive') archiveTask(taskId);
+          if (action === 'delete') deleteTask(taskId);
+        }
+        if (action === 'add-task') openTaskModal({ laneId: button.dataset.lane });
+        if (action === 'delete-lane') deleteLane(button.dataset.lane);
+        if (action === 'assign-bubble') openTaskModal({ bubbleId: null });
+        if (action === 'delete-bubble') deleteBubble(button.dataset.bubble);
+        if (action === 'edit-bubble') editBubble(button.dataset.bubble);
+      }
+
+      function handleChecklistToggle(event) {
+        const checkbox = event.target;
+        if (checkbox.dataset.action !== 'toggle-subtask') return;
+        const taskId = checkbox.dataset.task;
+        const subtaskId = checkbox.dataset.subtask;
+        toggleSubtask(taskId, subtaskId, checkbox.checked);
+      }
+
+      function handleArchiveAction(event) {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const { action, task: taskId } = button.dataset;
+        if (!taskId) return;
+        if (action === 'restore') restoreTask(taskId);
+        if (action === 'delete-permanent') deleteArchived(taskId);
+      }
+
+      function handleTableAction(event) {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const { action, task: taskId } = button.dataset;
+        if (action === 'complete') toggleCompletion(taskId);
+        if (action === 'edit') openTaskModal({ taskId });
+        if (action === 'archive') archiveTask(taskId);
+      }
+
+      function handleTaskSubmit(event) {
+        event.preventDefault();
+        const formData = collectTaskFormData();
+        if (!formData) return;
+        if (editingTaskId) {
+          updateTask(editingTaskId, formData);
+          showToast('Task updated successfully', 'success');
+        } else {
+          createTask(formData);
+          showToast('Task created successfully', 'success');
+        }
+        closeModal('taskModal');
+        renderAll();
+      }
+
+      function collectTaskFormData() {
+        const title = el.taskTitle.value.trim();
+        if (!title) {
+          showToast('Task title is required.', 'error');
+          return null;
+        }
+        const description = el.taskDescription.value.trim();
+        const status = el.taskStatus.value;
+        const laneId = el.taskLane.value || defaultLanes[0].id;
+        const dueDate = el.taskDueDate.value || null;
+        const estimatedMinutes = el.taskEstimate.value ? Number(el.taskEstimate.value) : null;
+        const bubbleId = el.taskBubble.value === 'none' ? null : el.taskBubble.value || null;
+        const recurrence = el.taskRecurrence.value;
+        const tags = el.taskTags.value ? el.taskTags.value.split(',').map(tag => tag.trim()).filter(Boolean) : [];
+        const subtasks = [...el.subtasksContainer.querySelectorAll('.subtask-row input')].map(input => ({
+          id: input.dataset.id || generateId(),
+          title: input.value.trim(),
+          completed: input.dataset.completed === 'true'
+        })).filter(subtask => subtask.title);
+
+        return {
+          title,
+          description,
+          status,
+          laneId,
+          dueDate,
+          estimatedMinutes,
+          bubbleId,
+          recurrence,
+          tags,
+          subtasks
+        };
+      }
+
+      function createTask(data) {
+        const newTask = normalizeTask({
+          ...data,
+          id: generateId(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+        state.tasks.push(newTask);
+        saveState();
+      }
+
+      function updateTask(taskId, updates) {
+        const index = state.tasks.findIndex(task => task.id === taskId);
+        if (index === -1) return;
+        state.tasks[index] = normalizeTask({
+          ...state.tasks[index],
+          ...updates,
+          updatedAt: new Date().toISOString()
+        });
+        if (state.tasks[index].status === 'completed' && !state.tasks[index].completedAt) {
+          state.tasks[index].completedAt = new Date().toISOString();
+        }
+        saveState();
+      }
+
+      function toggleCompletion(taskId) {
+        const task = state.tasks.find(task => task.id === taskId);
+        if (!task) return;
+        const wasCompleted = task.status === 'completed';
+        task.status = wasCompleted ? 'in-progress' : 'completed';
+        task.completedAt = wasCompleted ? null : new Date().toISOString();
+        task.updatedAt = new Date().toISOString();
+        if (!wasCompleted) handleTaskCompletion(task);
+        saveState();
+        renderAll();
+      }
+
+      function handleTaskCompletion(task) {
+        updateStreak();
+        if (task.recurrence !== 'none') scheduleNextOccurrence(task);
+      }
+
+      function updateStreak() {
+        const today = new Date().toISOString().slice(0, 10);
+        if (!state.lastCompletedDate) {
+          state.streak = 1;
+        } else if (state.lastCompletedDate === today) {
+          // streak unchanged
+        } else if (isYesterday(state.lastCompletedDate)) {
+          state.streak += 1;
+        } else {
+          state.streak = 1;
+        }
+        state.lastCompletedDate = today;
+      }
+
+      function scheduleNextOccurrence(task) {
+        const nextDue = computeNextDueDate(task.dueDate || new Date().toISOString(), task.recurrence);
+        if (!nextDue) return;
+        const clone = normalizeTask({
+          ...task,
+          id: generateId(),
+          status: 'not-started',
+          dueDate: nextDue,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          completedAt: null,
+          subtasks: task.subtasks.map(subtask => ({ ...subtask, id: generateId(), completed: false }))
+        });
+        state.tasks.push(clone);
+      }
+
+      function computeNextDueDate(dateString, recurrence) {
+        const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return null;
+        if (recurrence === 'daily') date.setDate(date.getDate() + 1);
+        if (recurrence === 'weekly') date.setDate(date.getDate() + 7);
+        if (recurrence === 'monthly') date.setMonth(date.getMonth() + 1);
+        return date.toISOString().slice(0, 10);
+      }
+
+      function archiveTask(taskId) {
+        const index = state.tasks.findIndex(task => task.id === taskId);
+        if (index === -1) return;
+        const [task] = state.tasks.splice(index, 1);
+        state.archived.unshift(task);
+        saveState();
+        showToast('Task archived.', 'success');
+        renderAll();
+      }
+
+      function deleteTask(taskId) {
+        const index = state.tasks.findIndex(task => task.id === taskId);
+        if (index === -1) return;
+        state.tasks.splice(index, 1);
+        saveState();
+        showToast('Task deleted.', 'success');
+        renderAll();
+      }
+
+      function restoreTask(taskId) {
+        const index = state.archived.findIndex(task => task.id === taskId);
+        if (index === -1) return;
+        const [task] = state.archived.splice(index, 1);
+        state.tasks.push(task);
+        saveState();
+        showToast('Task restored.', 'success');
+        renderAll();
+      }
+
+      function deleteArchived(taskId) {
+        const index = state.archived.findIndex(task => task.id === taskId);
+        if (index === -1) return;
+        state.archived.splice(index, 1);
+        saveState();
+        showToast('Archived task removed.', 'success');
+        renderArchive();
+      }
+
+      function restoreAllArchived() {
+        if (!state.archived.length) {
+          showToast('Archive is already empty.', 'error');
+          return;
+        }
+        state.tasks.push(...state.archived);
+        state.archived = [];
+        saveState();
+        renderAll();
+        showToast('All archived tasks restored.', 'success');
+      }
+
+      function toggleSubtask(taskId, subtaskId, completed) {
+        const task = state.tasks.find(task => task.id === taskId);
+        if (!task) return;
+        const subtask = task.subtasks.find(sub => sub.id === subtaskId);
+        if (!subtask) return;
+        subtask.completed = completed;
+        if (task.subtasks.every(sub => sub.completed)) {
+          task.status = 'completed';
+          task.completedAt = new Date().toISOString();
+          updateStreak();
+          if (task.recurrence !== 'none') scheduleNextOccurrence(task);
+        } else if (completed) {
+          task.status = 'in-progress';
+        } else {
+          task.status = 'in-progress';
+        }
+        task.updatedAt = new Date().toISOString();
+        saveState();
+        renderAll();
+      }
+
+      function updateSelectOptions() {
+        const laneOptions = state.lanes.map(lane => `<option value="${lane.id}">${lane.label}</option>`).join('');
+        el.taskLane.innerHTML = laneOptions;
+        const bubbleOptions = `<option value="none">No Bubble</option>${state.bubbles.map(bubble => `<option value="${bubble.id}">${bubble.name}</option>`).join('')}`;
+        el.taskBubble.innerHTML = bubbleOptions;
+        el.bubbleSelectFilter.innerHTML = `<option value="all">Bubble: All</option><option value="none">No bubble</option>${state.bubbles.map(bubble => `<option value="${bubble.id}">${bubble.name}</option>`).join('')}`;
+      }
+
+      function openTaskModal(options = {}) {
+        editingTaskId = null;
+        el.taskForm.reset();
+        el.subtasksContainer.innerHTML = '';
+        addSubtaskRow();
+        if (options.mode === 'daily') prefillQuickTask('Daily Ritual', 'daily');
+        if (options.mode === 'weekly') prefillQuickTask('Weekly Review', 'weekly');
+        if (options.mode === 'monthly') prefillQuickTask('Monthly Planning', 'monthly');
+        if (options.mode === 'single') prefillQuickTask('', 'none');
+        if (options.laneId) el.taskLane.value = options.laneId;
+        if (options.bubbleId === null) el.taskBubble.value = 'none';
+
+        if (options.taskId) {
+          const task = state.tasks.find(task => task.id === options.taskId);
+          if (task) {
+            editingTaskId = task.id;
+            el.taskModal.querySelector('#taskModalTitle').textContent = 'Edit Task';
+            el.taskTitle.value = task.title;
+            el.taskDescription.value = task.description;
+            el.taskStatus.value = task.status;
+            el.taskLane.value = task.laneId;
+            el.taskDueDate.value = task.dueDate || '';
+            el.taskEstimate.value = task.estimatedMinutes || '';
+            el.taskBubble.value = task.bubbleId || 'none';
+            el.taskRecurrence.value = task.recurrence || 'none';
+            el.taskTags.value = task.tags.join(', ');
+            el.subtasksContainer.innerHTML = '';
+            task.subtasks.forEach(subtask => addSubtaskRow(subtask.title, subtask.completed, subtask.id));
+            if (!task.subtasks.length) addSubtaskRow();
+            updateRecurrencePreview();
+          }
+        } else {
+          el.taskModal.querySelector('#taskModalTitle').textContent = 'Create Task';
+          updateRecurrencePreview();
+        }
+        openModal(el.taskModal);
+      }
+
+      function prefillQuickTask(title, recurrence) {
+        if (title) el.taskTitle.value = title;
+        el.taskRecurrence.value = recurrence;
+        if (recurrence !== 'none') {
+          const today = new Date();
+          if (recurrence === 'daily') today.setDate(today.getDate() + 1);
+          if (recurrence === 'weekly') today.setDate(today.getDate() + 7);
+          if (recurrence === 'monthly') today.setMonth(today.getMonth() + 1);
+          el.taskDueDate.value = today.toISOString().slice(0, 10);
+        }
+        updateRecurrencePreview();
+      }
+
+      function addSubtaskRow(value = '', completed = false, id = null) {
+        const row = document.createElement('div');
+        row.className = 'subtask-row';
+        const subtaskId = id || generateId();
+        row.innerHTML = `
+          <input type="text" placeholder="Subtask description" value="${value}" data-id="${subtaskId}" data-completed="${completed}" />
+          <button type="button" data-action="remove-subtask">✕</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => row.remove());
+        el.subtasksContainer.appendChild(row);
+      }
+
+      function openModal(modal) {
+        if (typeof modal === 'string') modal = document.getElementById(modal);
+        if (!modal) return;
+        modal.classList.add('open');
+        const focusable = modal.querySelector('input, button, select, textarea');
+        if (focusable) setTimeout(() => focusable.focus(), 20);
+      }
+
+      function closeModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.remove('open');
+        if (id === 'taskModal') editingTaskId = null;
+      }
+
+      function handleBubbleSubmit(event) {
+        event.preventDefault();
+        const name = el.bubbleName.value.trim();
+        if (!name) {
+          showToast('Bubble name required.', 'error');
+          return;
+        }
+        const bubble = {
+          id: generateId(),
+          name,
+          color: el.bubbleColor.value,
+          createdAt: new Date().toISOString()
+        };
+        state.bubbles.push(bubble);
+        saveState();
+        closeModal('bubbleModal');
+        renderAll();
+        showToast(`Bubble "${name}" created.`, 'success');
+      }
+
+      function deleteBubble(bubbleId) {
+        const index = state.bubbles.findIndex(bubble => bubble.id === bubbleId);
+        if (index === -1) return;
+        state.bubbles.splice(index, 1);
+        state.tasks.forEach(task => {
+          if (task.bubbleId === bubbleId) task.bubbleId = null;
+        });
+        saveState();
+        renderAll();
+        showToast('Bubble removed and tasks unassigned.', 'success');
+      }
+
+      function editBubble(bubbleId) {
+        const bubble = state.bubbles.find(bubble => bubble.id === bubbleId);
+        if (!bubble) return;
+        el.bubbleName.value = bubble.name;
+        el.bubbleColor.value = bubble.color;
+        openModal(el.bubbleModal);
+        el.bubbleForm.onsubmit = event => {
+          event.preventDefault();
+          bubble.name = el.bubbleName.value.trim();
+          bubble.color = el.bubbleColor.value;
+          bubble.updatedAt = new Date().toISOString();
+          saveState();
+          closeModal('bubbleModal');
+          renderAll();
+          showToast('Bubble updated.', 'success');
+          el.bubbleForm.onsubmit = handleBubbleSubmit;
+        };
+      }
+
+      function handleLaneSubmit(event) {
+        event.preventDefault();
+        const name = el.laneName.value.trim();
+        if (!name) {
+          showToast('Lane title required.', 'error');
+          return;
+        }
+        const lane = {
+          id: slugify(name) + '-' + Date.now().toString(36),
+          label: name,
+          type: 'custom',
+          description: el.laneDescription.value.trim()
+        };
+        state.lanes.push(lane);
+        saveState();
+        closeModal('laneModal');
+        renderAll();
+        showToast(`Lane "${name}" created.`, 'success');
+        el.laneForm.reset();
+      }
+
+      function deleteLane(laneId) {
+        if (defaultLanes.some(lane => lane.id === laneId)) {
+          showToast('Core lanes cannot be deleted.', 'error');
+          return;
+        }
+        state.lanes = state.lanes.filter(lane => lane.id !== laneId);
+        state.tasks.forEach(task => {
+          if (task.laneId === laneId) task.laneId = 'do-first';
+        });
+        saveState();
+        renderAll();
+        showToast('Lane deleted and tasks reassigned.', 'success');
+      }
+
+      function resetLanes() {
+        state.lanes = structuredClone(defaultLanes);
+        state.tasks.forEach(task => {
+          if (!defaultLanes.some(lane => lane.id === task.laneId)) task.laneId = 'do-first';
+        });
+        saveState();
+        renderAll();
+        showToast('Lanes reset to default.', 'success');
+      }
+
+      function handleBoardActionSelect(event) {
+        const select = event.target;
+        if (select.dataset.action === 'move') {
+          const taskId = select.dataset.task;
+          moveTaskLane(taskId, select.value);
+        }
+      }
+
+      el.kanbanLanes.addEventListener('change', handleBoardActionSelect);
+      el.matrixGrid.addEventListener('change', handleBoardActionSelect);
+      el.customLaneGrid.addEventListener('change', handleBoardActionSelect);
+      el.bubbleCluster.addEventListener('change', handleBoardActionSelect);
+      el.timelineList.addEventListener('change', handleBoardActionSelect);
+      el.allTasksTable.addEventListener('change', handleBoardActionSelect);
+
+      function moveTaskLane(taskId, laneId) {
+        const task = state.tasks.find(task => task.id === taskId);
+        const lane = state.lanes.find(lane => lane.id === laneId);
+        if (!task || !lane) return;
+        task.laneId = laneId;
+        task.updatedAt = new Date().toISOString();
+        saveState();
+        renderAll();
+        showToast(`Moved to ${lane.label}.`, 'success');
+      }
+
+      function updateRecurrencePreview() {
+        const recurrence = el.taskRecurrence.value;
+        if (recurrence === 'none') {
+          el.recurrencePreview.textContent = 'Non-recurring task';
+          return;
+        }
+        el.recurrencePreview.textContent = `Repeats ${recurrence}`;
+      }
+
+      function exportState() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const date = new Date().toISOString().slice(0, 10);
+        link.download = `quantum-task-orchestrator-${date}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Export generated.', 'success');
+      }
+
+      function importState(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = loadEvent => {
+          try {
+            const imported = JSON.parse(loadEvent.target.result);
+            state = sanitizeState(imported);
+            saveState();
+            renderAll();
+            showToast('Import successful.', 'success');
+          } catch (error) {
+            console.error('Import failed:', error);
+            showToast('Import failed—invalid JSON.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+      }
+
+      function toggleTheme() {
+        const current = document.body.classList.contains('theme-dark') ? 'dark' : 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        if (next === 'dark') {
+          document.body.classList.add('theme-dark');
+        } else {
+          document.body.classList.remove('theme-dark');
+        }
+        localStorage.setItem(themeKey, next);
+      }
+
+      function applyStoredTheme() {
+        const stored = localStorage.getItem(themeKey);
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const shouldUseDark = stored ? stored === 'dark' : prefersDark;
+        if (shouldUseDark) document.body.classList.add('theme-dark');
+      }
+
+      function showToast(message, type = 'success') {
+        el.toast.textContent = message;
+        el.toast.className = `toast show ${type}`;
+        setTimeout(() => {
+          el.toast.classList.remove('show');
+        }, 2800);
+      }
+
+      function sortComparator(sortVal) {
+        return (a, b) => {
+          switch (sortVal) {
+            case 'created-asc':
+              return new Date(a.createdAt) - new Date(b.createdAt);
+            case 'created-desc':
+              return new Date(b.createdAt) - new Date(a.createdAt);
+            case 'due-asc':
+              return (a.dueDate ? new Date(a.dueDate) : Infinity) - (b.dueDate ? new Date(b.dueDate) : Infinity);
+            case 'due-desc':
+              return (b.dueDate ? new Date(b.dueDate) : -Infinity) - (a.dueDate ? new Date(a.dueDate) : -Infinity);
+            case 'priority':
+              return lanePriority(a.laneId) - lanePriority(b.laneId);
+            case 'progress':
+              return computeProgress(b) - computeProgress(a);
+            case 'estimate':
+              return (b.estimatedMinutes || 0) - (a.estimatedMinutes || 0);
+            default:
+              return new Date(b.createdAt) - new Date(a.createdAt);
+          }
+        };
+      }
+
+      function lanePriority(laneId) {
+        const order = ['do-first', 'delegate', 'schedule', 'eliminate'];
+        const index = order.indexOf(laneId);
+        return index === -1 ? order.length + 1 : index;
+      }
+
+      function getFilteredTasks() {
+        return state.tasks
+          .filter(task => {
+            if (uiState.statusFilter !== 'all' && task.status !== uiState.statusFilter) return false;
+            if (uiState.bubbleFilter === 'none' && task.bubbleId) return false;
+            if (uiState.bubbleFilter !== 'all' && uiState.bubbleFilter !== 'none' && task.bubbleId !== uiState.bubbleFilter) return false;
+            if (uiState.search) {
+              const haystack = [
+                task.title,
+                task.description,
+                ...task.tags,
+                laneLabel(task.laneId),
+                bubbleLabel(task.bubbleId)
+              ].join(' ').toLowerCase();
+              if (!haystack.includes(uiState.search)) return false;
+            }
+            return true;
+          })
+          .sort(sortComparator(uiState.sort));
+      }
+
+      function filterTimeline(task) {
+        const range = uiState.timelineRange;
+        if (range === 'all') return true;
+        if (range === 'overdue') return isOverdue(task);
+        if (!task.dueDate) return false;
+        const diff = diffInDays(task.dueDate);
+        return diff >= 0 && diff <= Number(range);
+      }
+
+      function updateFilterPill() {
+        const parts = [];
+        if (uiState.search) parts.push(`Search "${uiState.search}"`);
+        if (uiState.statusFilter !== 'all') parts.push(`Status ${statusLabel(uiState.statusFilter)}`);
+        if (uiState.bubbleFilter === 'none') parts.push('No bubble');
+        else if (uiState.bubbleFilter !== 'all') parts.push(`Bubble ${bubbleLabel(uiState.bubbleFilter)}`);
+        el.activeFilterPill.textContent = parts.length ? parts.join(' · ') : 'No filters';
+      }
+
+      function bubbleLabel(bubbleId) {
+        if (!bubbleId) return '—';
+        const bubble = state.bubbles.find(bubble => bubble.id === bubbleId);
+        return bubble ? bubble.name : '—';
+      }
+
+      function bubbleColor(bubbleId, alpha = 1) {
+        const bubble = state.bubbles.find(bubble => bubble.id === bubbleId);
+        return bubble ? hexToRGBA(bubble.color, alpha) : hexToRGBA('#0ea5e9', alpha);
+      }
+
+      function laneLabel(laneId) {
+        const lane = state.lanes.find(lane => lane.id === laneId);
+        return lane ? lane.label : 'Unknown Lane';
+      }
+
+      function chipColorForLane(laneId) {
+        switch (laneId) {
+          case 'do-first': return 'red';
+          case 'delegate': return 'orange';
+          case 'schedule': return 'blue';
+          case 'eliminate': return 'gray';
+          default: return 'outline';
+        }
+      }
+
+      function statusLabel(status) {
+        return status === 'not-started' ? 'Not Started' : status === 'in-progress' ? 'In Progress' : 'Completed';
+      }
+
+      function statusColor(status) {
+        switch (status) {
+          case 'not-started': return '#94a3b8';
+          case 'in-progress': return '#5b3ff6';
+          case 'completed': return '#22c55e';
+          default: return '#94a3b8';
+        }
+      }
+
+      function generateId() {
+        return crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2, 10);
+      }
+
+      function slugify(text) {
+        return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      }
+
+      function formatDate(date) {
+        if (!date) return '—';
+        const d = new Date(date);
+        if (Number.isNaN(d.getTime())) return '—';
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function formatRelativeTime(date) {
+        if (!date) return 'No date';
+        const diffMs = new Date(date) - new Date();
+        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+        if (diffDays === 0) return 'today';
+        if (diffDays > 0) return `in ${diffDays} day${diffDays === 1 ? '' : 's'}`;
+        const abs = Math.abs(diffDays);
+        return `${abs} day${abs === 1 ? '' : 's'} ago`;
+      }
+
+      function diffInDays(date) {
+        const now = new Date();
+        const target = new Date(date);
+        const diff = target - now;
+        return Math.floor(diff / (1000 * 60 * 60 * 24));
+      }
+
+      function isOverdue(task) {
+        if (!task.dueDate) return false;
+        return new Date(task.dueDate) < new Date() && task.status !== 'completed';
+      }
+
+      function isUpcoming(task, days) {
+        if (!task.dueDate) return false;
+        const diff = diffInDays(task.dueDate);
+        return diff >= 0 && diff <= days;
+      }
+
+      function isSameDay(dateA, dateB) {
+        return dateA.slice(0, 10) === dateB.slice(0, 10);
+      }
+
+      function isYesterday(dateString) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        return dateString === yesterday.toISOString().slice(0, 10);
+      }
+
+      function hexToRGBA(hex, alpha = 1) {
+        const normalized = hex.replace('#', '');
+        const bigint = parseInt(normalized, 16);
+        const r = (normalized.length === 3) ? ((bigint >> 8 & 0xf) * 17) : (bigint >> 16) & 255;
+        const g = (normalized.length === 3) ? ((bigint >> 4 & 0xf) * 17) : (bigint >> 8) & 255;
+        const b = (normalized.length === 3) ? ((bigint & 0xf) * 17) : bigint & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function capitalize(word) {
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      }
+
+      function debounce(fn, delay = 200) {
+        let timeout;
+        return function (...args) {
+          clearTimeout(timeout);
+          timeout = setTimeout(() => fn.apply(this, args), delay);
+        };
+      }
+    })();
+  </script>
+
+
+</body></html>
