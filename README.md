@@ -16,8 +16,11 @@ Open `index.html` in any modern browser. Everything (data, theme, view) is store
 
 ## v4 highlights
 
-- Redesigned UI: glass surfaces, gradient accents, light/dark themes (system-aware),
-  micro-animations, responsive down to phones (bottom nav).
+- Cosmic redesign: dark neon theme (cyan/magenta glows), floating particle field,
+  glass surfaces, centered header with top tab navigation (defaults to dark,
+  light theme included; system-aware).
+- Mobile-first top layout: tabs sit directly above the content, filter rows
+  scroll horizontally, board columns take most of the viewport.
 - Natural-language quick add — type things like
   `Pay rent friday ~30m #home !high` or `Standup every weekday @work`.
 - Drag-and-drop across board lanes and matrix quadrants (with ordering).
